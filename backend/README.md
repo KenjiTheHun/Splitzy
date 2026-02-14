@@ -15,22 +15,27 @@ API: **http://localhost:8080**. Tables are created on first run.
 
 Rebuild after code changes: `docker compose up -d --build`
 
-## Docker for DB only, run backend locally with Java
+## Verify the database (Docker)
 
-If you have **Java 17** installed and want to run the app locally:
+From the **project root** (with containers running):
 
-1. From the project root, start only the database:
-   ```bash
-   docker compose up -d postgres
-   ```
-2. Run the backend:
-   ```bash
-   cd backend
-   ./mvnw spring-boot:run
-   ```
-   API: http://localhost:8080. The app connects to the Postgres container using `application.properties` (localhost:5432, postgres/postgres).
+- **Check Postgres is accepting connections**
+  ```bash
+  docker compose exec postgres pg_isready -U postgres
+  ```
+  You should see: `bill-splitter-db:5432 - accepting connections`.
 
-To stop: from project root run `docker compose down` (or `docker compose stop`).
+- **List tables** (after the backend has started at least once)
+  ```bash
+  docker compose exec postgres psql -U postgres -d bill_splitter -c "\dt"
+  ```
+  You should see `receipts`, `group_members`, `receipt_items`, `claims`.
+
+- **Interactive psql session**
+  ```bash
+  docker compose exec postgres psql -U postgres -d bill_splitter
+  ```
+  Then run `\dt` to list tables, `\d receipts` to describe a table, or any SQL. Type `\q` to quit.
 
 ## Without Docker
 
