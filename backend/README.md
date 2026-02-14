@@ -2,44 +2,49 @@
 
 Spring Boot API with PostgreSQL.
 
-## Requirements
+## Run everything with Docker
 
-- **Java 17**
-- **Docker** (for the database), or a local PostgreSQL 16+ instance
+From the **project root**:
 
-## Quick start (recommended: Docker for DB)
+```bash
+docker compose up -d
+```
 
-From the **project root** (one level above `backend/`):
+This starts PostgreSQL and the backend (Java 17 runtime is inside the backend container).  
+API: **http://localhost:8080**. Tables are created on first run.
 
-1. **Start the database**
+Rebuild after code changes: `docker compose up -d --build`
+
+## Docker for DB only, run backend locally with Java
+
+If you have **Java 17** installed and want to run the app locally:
+
+1. From the project root, start only the database:
    ```bash
-   docker compose up -d
+   docker compose up -d postgres
    ```
-   This starts PostgreSQL 16 on `localhost:5432` with database `bill_splitter`, user `postgres`, password `postgres`. The app is already configured to use these defaults.
-
-2. **Run the backend**
+2. Run the backend:
    ```bash
    cd backend
    ./mvnw spring-boot:run
    ```
-   The API runs at http://localhost:8080. Tables are created automatically on first run.
+   API: http://localhost:8080. The app connects to the Postgres container using `application.properties` (localhost:5432, postgres/postgres).
 
-To stop the database later: from the project root run `docker compose down`.
+To stop: from project root run `docker compose down` (or `docker compose stop`).
 
 ## Without Docker
 
-If you use a local PostgreSQL instance instead:
+If you use a local PostgreSQL instance:
 
 1. Create the database: `createdb bill_splitter`
-2. Either set environment variables so the app uses your user/password:
+2. Override credentials via env or a local config file:
    ```bash
    export SPRING_DATASOURCE_USERNAME=your_user
    export SPRING_DATASOURCE_PASSWORD=your_password
    ./mvnw spring-boot:run
    ```
-   Or add `src/main/resources/application-local.properties` (this file is gitignored) with:
-   ```properties
-   spring.datasource.username=your_user
-   spring.datasource.password=your_password
-   ```
-   Then run `./mvnw spring-boot:run` as usual.
+   Or add `src/main/resources/application-local.properties` (gitignored) with your username/password.
+
+## API
+
+- (Add your endpoints here as you build them.)
