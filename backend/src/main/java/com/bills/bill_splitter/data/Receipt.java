@@ -1,11 +1,15 @@
 package com.bills.bill_splitter.data;
 
-import org.springframework.data.annotation.CreatedDate;
-import org.springframework.data.annotation.Id;
+import jakarta.persistence.*;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 
-import tools.jackson.databind.ext.javatime.deser.InstantDeserializer;
-
+@Entity
+@Table(name = "receipts")
 public class Receipt {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
@@ -14,97 +18,108 @@ public class Receipt {
     @Column(name = "name")
     private String name;
 
-    @Column(name = "group_leader")
-    private String groupLeader;
+    @Column(name = "time_created")
+    private Instant timeCreated;
 
-    @Column(name = "total")
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "group_leader_id")
+    private GroupMember groupLeader;
+
+    @Column(name = "total", precision = 19, scale = 4)
     private BigDecimal total;
 
-    @Column(name = "tip")
-    private BigDecimal tip;
-
-    @Column(name = "tax")
+    @Column(name = "tax", precision = 19, scale = 4)
     private BigDecimal tax;
 
-    @CreatedDate
-    @Column(name = "created_at")
-    private Instant createdAt;
+    @Column(name = "tip", precision = 19, scale = 4)
+    private BigDecimal tip;
 
-    @LastModifiedDate
-    @Column(name = "updated_at")
-    private Instant updatedAt;
+    @OneToMany(mappedBy = "receipt", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<GroupMember> groupMembers = new ArrayList<>();
+
+    @OneToMany(mappedBy = "receipt", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<ReceiptItem> items = new ArrayList<>();
 
     public Receipt() {
     }
 
-    public Receipt(String name, String groupLeader, BigDecimal total, BigDecimal tip, BigDecimal tax) {
+    public Receipt(String name, BigDecimal total, BigDecimal tax, BigDecimal tip) {
         this.name = name;
-        this.groupLeader = groupLeader;
+        this.timeCreated = Instant.now();
         this.total = total;
-        this.tip = tip;
         this.tax = tax;
+        this.tip = tip;
     }
 
     public Long getId() {
         return id;
     }
 
-    public String getName() {
-        return name;
-    }
-
-    public String getGroupLeader() {
-        return groupLeader;
-    }
-
-    public BigDecimal getTotal() {
-        return total;
-    }
-
-    public BigDecimal getTip() {
-        return tip;
-    }
-
-    public BigDecimal getTax() {
-        return tax;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
-    public Instant getUpdatedAt() {
-        return updatedAt;
-    }
-
     public void setId(Long id) {
         this.id = id;
+    }
+
+    public String getName() {
+        return name;
     }
 
     public void setName(String name) {
         this.name = name;
     }
 
-    public void setGroupLeader(String groupLeader) {
+    public Instant getTimeCreated() {
+        return timeCreated;
+    }
+
+    public void setTimeCreated(Instant timeCreated) {
+        this.timeCreated = timeCreated;
+    }
+
+    public GroupMember getGroupLeader() {
+        return groupLeader;
+    }
+
+    public void setGroupLeader(GroupMember groupLeader) {
         this.groupLeader = groupLeader;
+    }
+
+    public BigDecimal getTotal() {
+        return total;
     }
 
     public void setTotal(BigDecimal total) {
         this.total = total;
     }
 
-    public void setTip(BigDecimal tip) {
-        this.tip = tip;
+    public BigDecimal getTax() {
+        return tax;
     }
 
     public void setTax(BigDecimal tax) {
         this.tax = tax;
     }
 
-    public void setCreatedAt(Instant createdAt) {
-        this.createdAt = createdAt;
+    public BigDecimal getTip() {
+        return tip;
     }
 
-    public void setUpdatedAt(Instant updatedAt) {
-        this.updatedAt = updatedAt;
+    public void setTip(BigDecimal tip) {
+        this.tip = tip;
+    }
+
+    public List<GroupMember> getGroupMembers() {
+        return groupMembers;
+    }
+
+    public void setGroupMembers(List<GroupMember> groupMembers) {
+        this.groupMembers = groupMembers;
+    }
+
+    public List<ReceiptItem> getItems() {
+        return items;
+    }
+
+    public void setItems(List<ReceiptItem> items) {
+        this.items = items;
     }
 }
