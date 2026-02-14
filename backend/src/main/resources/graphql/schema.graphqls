@@ -1,0 +1,49 @@
+type Receipt {
+  id: ID!
+  name: String
+  timeCreated: String
+  total: Float
+  tax: Float
+  tip: Float
+  items: [ReceiptItem!]!
+}
+
+type ReceiptItem {
+  id: ID!
+  food: String!
+  cost: Float
+  receiptId: ID!
+}
+
+input AddReceiptInput {
+  name: String!
+  total: Float!
+  tax: Float!
+  tip: Float!
+}
+
+input AddReceiptItemInput {
+  receiptId: ID!
+  food: String!
+  cost: Float!
+}
+
+input UpdateReceiptItemInput {
+  food: String
+  cost: Float
+}
+
+type Query {
+  receipts: [Receipt!]!
+  receipt(id: ID!): Receipt
+  receiptItems(receiptId: ID!): [ReceiptItem!]!
+  receiptItem(id: ID!): ReceiptItem
+}
+
+type Mutation {
+  addReceipt(input: AddReceiptInput!): Receipt!
+  deleteReceipt(id: ID!): Boolean!
+  addReceiptItem(input: AddReceiptItemInput!): ReceiptItem!
+  updateReceiptItem(id: ID!, input: UpdateReceiptItemInput!): ReceiptItem
+  deleteReceiptItem(id: ID!): Boolean!
+}
