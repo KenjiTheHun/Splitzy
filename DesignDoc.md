@@ -1,6 +1,6 @@
 # 1\. Architecture Overview
 
-![][image1]
+<img width="1236" height="512" alt="image" src="https://github.com/user-attachments/assets/56aa963d-79b8-448d-abba-4c5288abd925" />
 
 # 2\. State Model
 
