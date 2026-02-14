@@ -44,6 +44,10 @@ public class ReceiptItem {
         this.id = id;
     }
 
+    public Long getReceiptId() {
+        return receipt != null ? receipt.getId() : null;
+    }
+
     public Receipt getReceipt() {
         return receipt;
     }

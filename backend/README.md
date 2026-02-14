@@ -49,7 +49,3 @@ If you use a local PostgreSQL instance:
    ./mvnw spring-boot:run
    ```
    Or add `src/main/resources/application-local.properties` (gitignored) with your username/password.
-
-## API
-
-- (Add your endpoints here as you build them.)
