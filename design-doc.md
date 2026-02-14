@@ -27,9 +27,9 @@ Receipt
 * Name  
 * Time Created (Date)  
 * GroupLeader (GroupMemberID FK)  
-* Total: FLOAT  
-* Tax: FLOAT  
-* Tip: FLOAT
+* Total (FLOAT)  
+* Tax (FLOAT)  
+* Tip (FLOAT)
 
 ReceiptItem
 * ReceiptItemID  
