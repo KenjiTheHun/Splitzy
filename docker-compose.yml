@@ -1,0 +1,19 @@
+# Start Postgres for local development:
+#   docker compose up -d
+# Stop:
+#   docker compose down
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: bill-splitter-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: bill_splitter
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:
