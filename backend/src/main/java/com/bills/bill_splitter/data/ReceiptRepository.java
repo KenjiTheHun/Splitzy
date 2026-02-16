@@ -1,5 +1,12 @@
 package com.bills.bill_splitter.data;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
-public interface ReceiptRepository extends JpaRepository<Receipt, Long> {}
+import java.util.List;
+
+public interface ReceiptRepository extends JpaRepository<Receipt, Long> {
+
+    @Query("SELECT DISTINCT r FROM Receipt r LEFT JOIN FETCH r.items")
+    List<Receipt> findAllWithItems();
+}

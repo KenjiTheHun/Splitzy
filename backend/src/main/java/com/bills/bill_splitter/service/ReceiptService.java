@@ -22,10 +22,12 @@ public class ReceiptService {
         this.receiptItemRepository = receiptItemRepository;
     }
 
+    @Transactional(readOnly = true)
     public List<Receipt> findAllReceipts() {
-        return receiptRepository.findAll();
+        return receiptRepository.findAllWithItems();
     }
 
+    @Transactional(readOnly = true)
     public Optional<Receipt> findReceiptById(Long id) {
         return receiptRepository.findById(id);
     }
@@ -45,10 +47,12 @@ public class ReceiptService {
         return true;
     }
 
+    @Transactional(readOnly = true)
     public List<ReceiptItem> findReceiptItemsByReceiptId(Long receiptId) {
         return receiptItemRepository.findByReceipt_Id(receiptId);
     }
 
+    @Transactional(readOnly = true)
     public Optional<ReceiptItem> findReceiptItemById(Long id) {
         return receiptItemRepository.findById(id);
     }

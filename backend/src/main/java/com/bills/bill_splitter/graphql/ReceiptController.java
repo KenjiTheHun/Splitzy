@@ -7,6 +7,7 @@ import org.springframework.graphql.data.method.annotation.Argument;
 import org.springframework.graphql.data.method.annotation.MutationMapping;
 import org.springframework.graphql.data.method.annotation.QueryMapping;
 import org.springframework.stereotype.Controller;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -21,21 +22,25 @@ public class ReceiptController {
     }
 
     @QueryMapping
+    @Transactional(readOnly = true)
     public List<Receipt> receipts() {
         return receiptService.findAllReceipts();
     }
 
     @QueryMapping
+    @Transactional(readOnly = true)
     public Receipt receipt(@Argument String id) {
         return receiptService.findReceiptById(Long.parseLong(id)).orElse(null);
     }
 
     @QueryMapping
+    @Transactional(readOnly = true)
     public List<ReceiptItem> receiptItems(@Argument String receiptId) {
         return receiptService.findReceiptItemsByReceiptId(Long.parseLong(receiptId));
     }
 
     @QueryMapping
+    @Transactional(readOnly = true)
     public ReceiptItem receiptItem(@Argument String id) {
         return receiptService.findReceiptItemById(Long.parseLong(id)).orElse(null);
     }
