@@ -2,6 +2,7 @@
 
 import { graphql } from "@/lib/graphql";
 import { useEffect, useState } from "react";
+import { DELETE_RECEIPT_ITEM,UPDATE_RECEIPT_ITEM,ADD_RECEIPT_ITEM,DELETE_RECEIPT,ADD_RECEIPT, RECEIPTS_QUERY } from "./utils/constants";
 
 type Receipt = {
     id: string;
@@ -19,70 +20,7 @@ type ReceiptItem = {
     receiptId: string;
 };
 
-const RECEIPTS_QUERY = `
-  query {
-    receipts {
-      id
-      name
-      total
-      tax
-      tip
-      items {
-        id
-        food
-        cost
-        receiptId
-      }
-    }
-  }
-`;
 
-const ADD_RECEIPT = `
-  mutation AddReceipt($input: AddReceiptInput!) {
-    addReceipt(input: $input) {
-      id
-      name
-      total
-      tax
-      tip
-      items { id food cost receiptId }
-    }
-  }
-`;
-
-const DELETE_RECEIPT = `
-  mutation DeleteReceipt($id: ID!) {
-    deleteReceipt(id: $id)
-  }
-`;
-
-const ADD_RECEIPT_ITEM = `
-  mutation AddReceiptItem($input: AddReceiptItemInput!) {
-    addReceiptItem(input: $input) {
-      id
-      food
-      cost
-      receiptId
-    }
-  }
-`;
-
-const UPDATE_RECEIPT_ITEM = `
-  mutation UpdateReceiptItem($id: ID!, $input: UpdateReceiptItemInput!) {
-    updateReceiptItem(id: $id, input: $input) {
-      id
-      food
-      cost
-      receiptId
-    }
-  }
-`;
-
-const DELETE_RECEIPT_ITEM = `
-  mutation DeleteReceiptItem($id: ID!) {
-    deleteReceiptItem(id: $id)
-  }
-`;
 
 export default function Home() {
     const [receipts, setReceipts] = useState<Receipt[]>([]);
