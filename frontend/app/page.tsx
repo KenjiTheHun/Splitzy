@@ -2,8 +2,9 @@
 
 import { graphql } from "@/lib/graphql";
 import { useEffect, useState } from "react";
-import { DELETE_RECEIPT_ITEM,UPDATE_RECEIPT_ITEM,ADD_RECEIPT_ITEM,DELETE_RECEIPT,ADD_RECEIPT, RECEIPTS_QUERY } from "./utils/constants";
-
+import { DELETE_RECEIPT_ITEM,UPDATE_RECEIPT_ITEM,ADD_RECEIPT_ITEM,DELETE_RECEIPT,ADD_RECEIPT, RECEIPTS_QUERY } from "../utils/constants";
+import { JoinSessionButton } from "@/components/molecules/join-session-button";
+import { Secular_One } from "next/font/google";
 type Receipt = {
     id: string;
     name: string;
@@ -210,6 +211,9 @@ export default function Home() {
                             <span>{r.name} (total: {r.total}, tax: {r.tax}, tip: {r.tip})</span>
                             <button onClick={() => setSelectedId(r.id)} className="border px-2 py-1 text-sm">Edit items</button>
                             <button onClick={() => handleDeleteReceipt(r.id)} className="border px-2 py-1 text-sm">Delete</button>
+                            <section>
+                              <JoinSessionButton receiptId = {r.id}></JoinSessionButton>
+                            </section>
                         </li>
                     ))}
                 </ul>

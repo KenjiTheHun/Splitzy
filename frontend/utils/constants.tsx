@@ -62,3 +62,9 @@ export const DELETE_RECEIPT_ITEM = `
     deleteReceiptItem(id: $id)
   }
 `;
+
+export const JOIN_SESSION = `
+  mutation JoinSession($receiptId: ID!){
+    joinSession(receiptId: $receiptId)
+  }
+`
