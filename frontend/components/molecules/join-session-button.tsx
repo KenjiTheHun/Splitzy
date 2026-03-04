@@ -1,16 +1,19 @@
 import { Button } from "../ui/button";
 import { graphql } from "@/lib/graphql";
 import { JOIN_SESSION } from "@/utils/constants";
-export function JoinSessionButton({receiptId} : {receiptId: String}){
-  const payload = {
-    query: JOIN_SESSION,
-    variables: {
-      "receiptId": receiptId
-    }
-  }
+import { useRouter } from "next/navigation";
+import { resumeToPipeableStream } from "react-dom/server";
+
+type JoinSessionResponse = {
+  joinSession: string; 
+};
+export default function JoinSessionButton({receiptId} : {receiptId: String}){
+  const router = useRouter();
+
   const onClick = async ()=>{
-    const response = await graphql(JOIN_SESSION, {receiptId});
-    const result = await response;  
+    const result = await graphql(JOIN_SESSION, {receiptId}) as JoinSessionResponse
+    console.log(result.joinSession);
+    router.push(`/session/${result.joinSession}`)
   }
 
 
