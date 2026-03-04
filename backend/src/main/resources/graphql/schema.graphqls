@@ -47,4 +47,5 @@ type Mutation {
   updateReceiptItem(id: ID!, input: UpdateReceiptItemInput!): ReceiptItem
   deleteReceiptItem(id: ID!): Boolean!
   joinSession(receiptId: ID): String!
+  endSession(sessionId: ID!): Boolean!
 }

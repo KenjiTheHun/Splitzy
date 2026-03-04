@@ -26,4 +26,10 @@ public class SessionController {
   public String joinSession(@Argument String receiptId) {
     return sessionService.joinSession(Long.parseLong(receiptId));
   }
+
+  @MutationMapping
+  public Boolean endSession(@Argument String sessionId  ){
+    return sessionService.endSession(sessionId);
+
+  }
 }

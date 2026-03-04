@@ -12,7 +12,7 @@ import java.util.UUID;
 @Entity
 @EntityListeners(AuditingEntityListener.class)
 @Table(name = "sessions",
-    uniqueConstraints = @UniqueConstraint(columnNames = { "channelId", "receiptId" })
+    uniqueConstraints = @UniqueConstraint(columnNames = { "sessionId", "receiptId" })
 )
 public class Session {
     //todo:
@@ -25,7 +25,7 @@ public class Session {
     private Long receiptId;
 
     @Column(nullable=false)
-    private String channelId;
+    private String sessionId;
     // @ElementCollection
     // @CollectionTable(name = "session_participants", joinColumns = @JoinColumn(name = "session_id"))
     // @Column(name = "user_id")
@@ -37,11 +37,11 @@ public class Session {
 
     // Getters & Setters
 
-    public String getChannelId(){
-      return this.channelId;
+    public String getSessionId(){
+      return this.sessionId;
     }
-    public void setChannelId(){
-      this.channelId = UUID.randomUUID().toString(); 
+    public void setSessionId(){
+      this.sessionId= UUID.randomUUID().toString(); 
     }
     public void setReceiptId(Long receiptId){
       this.receiptId = receiptId;

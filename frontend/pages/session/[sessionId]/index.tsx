@@ -1,6 +1,7 @@
 'use client'
 import { useEffect } from "react";
 import { useRouter } from "next/router";
+import EndSessionButton from "@/components/molecules/end-session-button";
 
 export default function Session(){
 
@@ -22,7 +23,20 @@ export default function Session(){
     // Example: fetchSessionDetails(sessionId);
 
   }, [router.isReady, sessionId]);
-  return (<h1> JOVY IS JOVY {sessionId}</h1>)
+  return (
+  
+    <div>
+  <h1> JOVY IS JOVY {sessionId}</h1>
+    <EndSessionButton sessionId={sessionId}></EndSessionButton>
+    </div>
+
+
+
+  )
+
+
+
+
 
 
 }

@@ -25,18 +25,32 @@ public class SessionService {
                 .orElseGet(() -> {
                     Session newSession = new Session();
                     newSession.setReceiptId(receiptId);
-                    newSession.setChannelId(); 
+                    newSession.setSessionId(); 
                     return sessionRepository.save(newSession); 
                 });
 
-            return sessionRepository.save(session).getChannelId();
+            return sessionRepository.save(session).getSessionId();
 
         } catch (DataIntegrityViolationException e) {
             // Another request won the race — just fetch the session they created
             Session session = sessionRepository.findByReceiptId(receiptId)
                 .orElseThrow(() -> new IllegalStateException("Session missing after conflict"));
 
-            return sessionRepository.save(session).getChannelId();
+            return sessionRepository.save(session).getSessionId();
         }
+    }
+    
+    public Boolean endSession(String sessionId){
+      try{
+        Session session = sessionRepository.findBySessionId(sessionId)
+            .orElseThrow(() -> new RuntimeException("Session not found for receiptId: " + sessionId));
+
+        sessionRepository.delete(session); 
+        return true;
+      }catch(Exception e){
+        System.out.println("encountered an error while deleting receiptId: " + sessionId);
+      }
+      return false;
+
     }
 }

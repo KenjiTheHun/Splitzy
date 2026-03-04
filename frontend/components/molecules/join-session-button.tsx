@@ -7,7 +7,7 @@ import { resumeToPipeableStream } from "react-dom/server";
 type JoinSessionResponse = {
   joinSession: string; 
 };
-export default function JoinSessionButton({receiptId} : {receiptId: String}){
+export default function JoinSessionButton({receiptId} : {receiptId: string}){
   const router = useRouter();
 
   const onClick = async ()=>{

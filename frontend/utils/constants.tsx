@@ -68,3 +68,9 @@ export const JOIN_SESSION = `
     joinSession(receiptId: $receiptId)
   }
 `
+
+export const END_SESSION = `
+  mutation EndSession($sessionId: ID!){
+    endSession(sessionId: $sessionId)
+  }
+`

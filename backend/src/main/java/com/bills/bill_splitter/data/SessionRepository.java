@@ -10,4 +10,6 @@ import java.util.List;
 
 public interface SessionRepository extends JpaRepository<Session, Long> {
     Optional<Session> findByReceiptId(Long receiptId);
+    Optional<Session> findBySessionId(String sessionId); 
+
 }
