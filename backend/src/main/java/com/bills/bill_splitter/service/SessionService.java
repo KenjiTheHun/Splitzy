@@ -25,6 +25,7 @@ public class SessionService {
                 .orElseGet(() -> {
                     Session newSession = new Session();
                     newSession.setReceiptId(receiptId);
+                    newSession.setChannelId(); 
                     return sessionRepository.save(newSession); 
                 });
 

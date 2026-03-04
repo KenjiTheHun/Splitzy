@@ -10,6 +10,7 @@ import java.util.UUID;
 
 
 @Entity
+@EntityListeners(AuditingEntityListener.class)
 @Table(name = "sessions",
     uniqueConstraints = @UniqueConstraint(columnNames = { "channelId", "receiptId" })
 )
@@ -30,19 +31,17 @@ public class Session {
     // @Column(name = "user_id")
     // private Set<String> participantIds = new HashSet<>();
 
-    @Column
     @CreatedDate
+    @Column(name = "CREATED_AT")
     private Instant createdAt;
 
     // Getters & Setters
 
-    @PrePersist
-    private void onCreate() {
-        this.channelId = UUID.randomUUID().toString(); 
-    }
-
     public String getChannelId(){
       return this.channelId;
+    }
+    public void setChannelId(){
+      this.channelId = UUID.randomUUID().toString(); 
     }
     public void setReceiptId(Long receiptId){
       this.receiptId = receiptId;
