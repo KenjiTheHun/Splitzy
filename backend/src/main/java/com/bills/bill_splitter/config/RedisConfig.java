@@ -32,4 +32,14 @@ public class RedisConfig {
     template.setValueSerializer(RedisSerializer.byteArray());
     return template;
   }
+
+
+  @Bean
+  public StringRedisTemplate<String, String> stringRedisTemplate(RedisConnectionFactory connectionFactory) {
+    StringRedisTemplate<String, String> template = new RedisTemplate<>();
+    template.setConnectionFactory(connectionFactory);
+    template.setKeySerializer(RedisSerializer.string());
+    template.setValueSerializer(RedisSerializer.string());
+    return template;
+  }
 }
