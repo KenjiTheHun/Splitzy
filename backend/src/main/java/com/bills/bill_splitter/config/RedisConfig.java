@@ -35,8 +35,8 @@ public class RedisConfig {
 
 
   @Bean
-  public StringRedisTemplate<String, String> stringRedisTemplate(RedisConnectionFactory connectionFactory) {
-    StringRedisTemplate<String, String> template = new RedisTemplate<>();
+  public RedisTemplate<String, String> stringRedisTemplate(RedisConnectionFactory connectionFactory) {
+    RedisTemplate<String, String> template = new RedisTemplate<>();
     template.setConnectionFactory(connectionFactory);
     template.setKeySerializer(RedisSerializer.string());
     template.setValueSerializer(RedisSerializer.string());

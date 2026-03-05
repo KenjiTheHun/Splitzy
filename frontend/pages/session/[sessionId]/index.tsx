@@ -2,6 +2,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/router";
 import EndSessionButton from "@/components/molecules/end-session-button";
+import { Client } from '@stomp/stompjs';
 
 export default function Session(){
 
@@ -10,24 +11,32 @@ export default function Session(){
   
   // 1. Destructure the ID exactly as you named the file bracket: [sessionId]
   const { sessionId } = router.query;
+  const sessionIdString = Array.isArray(sessionId) ? sessionId[0] : sessionId ?? "";
 
-  // 2. Use a useEffect to run code once the ID is ready
-  useEffect(() => {
-    // Next.js Pages router has a split-second where the URL isn't ready yet.
-    // This stops your code from running while sessionId is still undefined.
-    if (!router.isReady) return; 
+  useEffect(()=>{
+      const client = new Client({
+    brokerURL: "ws://localhost:8080/ws",
+    debug: (str) => console.log(str),
+    onConnect: () => {
+      console.log("Connected!");
+      client.subscribe("/topic/app", (msg) => {
+        console.log("Received:", msg);
+      });
+    },
 
-    // 3. Continue with it! You can now fetch your session data.
-    console.log("Successfully landed on session:", sessionId);
-    
-    // Example: fetchSessionDetails(sessionId);
-
-  }, [router.isReady, sessionId]);
+      });
+    client.activate();
+    return () => {
+      if (client.active) {
+        client.deactivate();
+      }
+    };
+  }, [])
   return (
   
     <div>
-  <h1> JOVY IS JOVY {sessionId}</h1>
-    <EndSessionButton sessionId={sessionId}></EndSessionButton>
+  <h1> test {sessionId}</h1>
+    <EndSessionButton sessionId = {sessionIdString}></EndSessionButton>
     </div>
 
 
