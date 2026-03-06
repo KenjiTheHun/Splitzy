@@ -18,10 +18,12 @@ export function ReceiptListItem({
   onDelete,
 }: ReceiptListItemProps) {
   return (
-    <li className="flex gap-2 items-center flex-wrap">
-      <span className="flex-1 min-w-[120px]">
-        {receipt.name} (total: {receipt.total}, tax: {receipt.tax}, tip:{" "}
-        {receipt.tip})
+    <li className="flex gap-2 items-center flex-wrap rounded-xl border-2 border-mochi-melon/40 bg-white/60 p-3 transition-colors hover:bg-mochi-melon/10">
+      <span className="flex-1 min-w-[120px] font-semibold">
+        {receipt.name}{" "}
+        <span className="text-muted-foreground font-normal text-sm">
+          ${receipt.total} + ${receipt.tax} tax + ${receipt.tip} tip
+        </span>
       </span>
       <Button
         type="button"

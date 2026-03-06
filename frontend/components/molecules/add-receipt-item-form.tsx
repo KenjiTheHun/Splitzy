@@ -33,9 +33,9 @@ export function AddReceiptItemForm({
   };
 
   return (
-    <Card>
+    <Card className="bg-mochi-mango/20 border-mochi-mango/50">
       <CardHeader>
-        <CardTitle>Add line item</CardTitle>
+        <CardTitle className="text-amber-700">Add line item</CardTitle>
       </CardHeader>
       <CardContent>
         <form onSubmit={onSubmit} className="flex gap-3 flex-wrap">

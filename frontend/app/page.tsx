@@ -118,16 +118,33 @@ export default function Home() {
 
   if (loading)
     return (
-      <div className="w-full max-w-2xl mx-auto p-6">Loading...</div>
+      <div className="w-full max-w-2xl mx-auto p-6 text-center">
+        <p className="text-2xl font-bold text-primary animate-pulse">Loading your receipts...</p>
+      </div>
     );
   if (error)
     return (
-      <div className="w-full max-w-2xl mx-auto p-6">Error: {error}</div>
+      <div className="w-full max-w-2xl mx-auto p-6 text-center">
+        <p className="text-lg font-bold text-destructive">Oops! {error}</p>
+      </div>
     );
 
   return (
-    <div className="w-full max-w-2xl mx-auto p-6 space-y-10">
-      <h1 className="text-2xl font-semibold">Receipts</h1>
+    <div className="w-full max-w-2xl mx-auto p-6 space-y-8">
+      <div className="text-center space-y-2">
+        <h1 className="text-4xl font-extrabold tracking-tight">
+          <span className="text-blue-500">S</span>
+          <span className="text-emerald-500">p</span>
+          <span className="text-amber-500">l</span>
+          <span className="text-purple-500">i</span>
+          <span className="text-blue-500">t</span>
+          <span className="text-emerald-500">z</span>
+          <span className="text-amber-500">y</span>
+        </h1>
+        <p className="text-muted-foreground text-lg font-medium">
+          Split bills with your friends, no drama attached
+        </p>
+      </div>
 
       <AddReceiptForm
         onAddReceipt={handleAddReceipt}

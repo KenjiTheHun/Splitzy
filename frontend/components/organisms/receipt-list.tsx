@@ -18,9 +18,9 @@ export function ReceiptList({
   onDeleteReceipt,
 }: ReceiptListProps) {
   return (
-    <Card>
+    <Card className="bg-mochi-melon/20 border-mochi-melon/50">
       <CardHeader>
-        <CardTitle>Receipt List</CardTitle>
+        <CardTitle className="text-emerald-700">Receipt List</CardTitle>
         <CardDescription>
           Click &quot;Edit items&quot; to add or edit line items for a receipt.
         </CardDescription>

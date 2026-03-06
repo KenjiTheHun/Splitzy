@@ -23,9 +23,9 @@ export function ReceiptItemsSection({
       <AddReceiptItemForm
         onAddItem={(input) => onAddItem({ receiptId: receipt.id, ...input })}
       />
-      <Card className="mt-4">
+      <Card className="mt-4 bg-mochi-taro/20 border-mochi-taro/50">
         <CardHeader>
-          <CardTitle>Items for &quot;{receipt.name}&quot;</CardTitle>
+          <CardTitle className="text-purple-700">Items for &quot;{receipt.name}&quot;</CardTitle>
           <CardDescription>
             Add line items (food + cost) or edit/remove existing ones.
           </CardDescription>

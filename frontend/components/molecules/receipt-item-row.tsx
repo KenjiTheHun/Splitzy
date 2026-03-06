@@ -53,7 +53,7 @@ export function ReceiptItemRow({
 
   if (isEditing) {
     return (
-      <li className="flex gap-2 items-center flex-wrap">
+      <li className="flex gap-2 items-center flex-wrap rounded-xl border-2 border-mochi-taro/40 bg-mochi-taro/10 p-3">
         <Input
           value={editFood}
           onChange={(e) => setEditFood(e.target.value)}
@@ -79,9 +79,9 @@ export function ReceiptItemRow({
   }
 
   return (
-    <li className="flex gap-2 items-center flex-wrap">
-      <span className="flex-1 min-w-[100px]">
-        {item.food} - ${item.cost}
+    <li className="flex gap-2 items-center flex-wrap rounded-xl border-2 border-mochi-taro/40 bg-white/60 p-3 transition-colors hover:bg-mochi-taro/10">
+      <span className="flex-1 min-w-[100px] font-semibold">
+        {item.food} <span className="text-muted-foreground font-normal text-sm">${item.cost}</span>
       </span>
       <Button type="button" variant="outline" size="sm" onClick={startEdit}>
         Edit
