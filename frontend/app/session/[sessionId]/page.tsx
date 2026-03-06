@@ -1,18 +1,29 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import EndSessionButton from "@/components/molecules/end-session-button";
 import { Client } from "@stomp/stompjs";
 import { graphql } from "@/lib/graphql";
-import { RECEIPTS_QUERY } from "@/lib/constants";
-import type { Receipt } from "@/types/receipt";
+import {
+  RECEIPTS_QUERY,
+  ADD_RECEIPT_ITEM,
+  UPDATE_RECEIPT_ITEM,
+  DELETE_RECEIPT_ITEM,
+} from "@/lib/constants";
+import type { Receipt, ReceiptItem } from "@/types/receipt";
+import { ReceiptItemsSection } from "@/components/organisms/receipt-items-section";
 
 export default function Session() {
   const params = useParams();
+  const searchParams = useSearchParams();
   const sessionId = params?.sessionId;
   const sessionIdString = Array.isArray(sessionId) ? sessionId[0] : sessionId ?? "";
+  const receiptId = searchParams.get("receiptId");
+
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [receipts, setReceipts] = useState<Receipt[]>([]);
 
   useEffect(()=>{
       const client = new Client({
@@ -34,9 +45,6 @@ export default function Session() {
     };
   }, [])
 
-  const [receipts, setReceipts] = useState<Receipt[]>([]);
-
-
   const loadReceipts = async () => {
       try {
           const data = await graphql<{ receipts: Receipt[] }>(RECEIPTS_QUERY);
@@ -44,17 +52,109 @@ export default function Session() {
           setError(null);
       } catch (e) {
           setError(String(e));
+        } finally {
+          setLoading(false);
       }
   };
 
   useEffect(() => {
       loadReceipts();
   }, []);
+
+  const selectedReceipt = receiptId
+    ? receipts.find((r) => r.id === receiptId)
+    : receipts[0];
+
+  const handleAddItem = async (input: { receiptId: string; food: string; cost: number }) => {
+    try {
+      const data = await graphql<{ addReceiptItem: ReceiptItem }>(ADD_RECEIPT_ITEM, {
+        input,
+      });
+      setReceipts((prev) =>
+        prev.map((r) =>
+          r.id === input.receiptId
+            ? { ...r, items: [...r.items, data.addReceiptItem] }
+            : r,
+        ),
+      );
+    } catch (e) {
+      setError(String(e));
+    }
+  };
+
+  const handleUpdateItem = async (input: { id: string; food?: string; cost?: number }) => {
+    try {
+      const data = await graphql<{ updateReceiptItem: ReceiptItem }>(
+        UPDATE_RECEIPT_ITEM,
+        {
+          id: input.id,
+          input: { food: input.food, cost: input.cost },
+        },
+      );
+      if (data.updateReceiptItem) {
+        setReceipts((prev) =>
+          prev.map((r) => ({
+            ...r,
+            items: r.items.map((i) =>
+              i.id === input.id ? data.updateReceiptItem! : i,
+            ),
+          })),
+        );
+      }
+    } catch (e) {
+      setError(String(e));
+    }
+  };
+
+  const handleDeleteItem = async (id: string) => {
+    try {
+      await graphql(DELETE_RECEIPT_ITEM, { id });
+      setReceipts((prev) =>
+        prev.map((r) => ({
+          ...r,
+          items: r.items.filter((i) => i.id !== id),
+        })),
+      );
+    } catch (e) {
+      setError(String(e));
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="w-full max-w-2xl mx-auto p-6 text-center">
+        <p className="text-2xl font-bold text-primary animate-pulse">Loading session...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="w-full max-w-2xl mx-auto p-6 text-center">
+        <p className="text-lg font-bold text-destructive">Oops! {error}</p>
+      </div>
+    );
+  }
+
   return (
-  
-    <div>
-      <h1> test {sessionIdString}</h1>
-      <EndSessionButton sessionId = {sessionIdString}></EndSessionButton>
+    <div className="w-full max-w-2xl mx-auto p-6 space-y-6">
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold">Session {sessionIdString}</h1>
+        <EndSessionButton sessionId={sessionIdString} />
+      </div>
+
+      {!selectedReceipt && (
+        <p className="text-muted-foreground">No receipt found for this session.</p>
+      )}
+
+      {selectedReceipt && (
+        <ReceiptItemsSection
+          receipt={selectedReceipt}
+          onAddItem={handleAddItem}
+          onUpdateItem={handleUpdateItem}
+          onDeleteItem={handleDeleteItem}
+        />
+      )}
     </div>
-  )
+  );
 }

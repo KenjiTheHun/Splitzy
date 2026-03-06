@@ -1,9 +1,12 @@
+"use client";
+
 import { graphql } from "@/lib/graphql";
 import { END_SESSION } from "@/lib/constants";
 import { Button } from "@/components/atoms/button";
+import { useRouter } from "next/navigation";
 
 type EndSessionResponse = {
-  endSession?: string;
+  endSession?: boolean;
 };
 
 export default function EndSessionButton({
@@ -11,11 +14,16 @@ export default function EndSessionButton({
 }: {
   sessionId: string;
 }) {
+  const router = useRouter();
+
   const onClick = async () => {
     const result = (await graphql(END_SESSION, {
       sessionId,
     })) as EndSessionResponse;
-    console.log(result);
+
+    if (result?.endSession) {
+      router.push("/");
+    }
   };
 
   return (

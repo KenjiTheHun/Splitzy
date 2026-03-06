@@ -5,30 +5,27 @@ import { Button } from "@/components/atoms/button";
 import { Input } from "@/components/atoms/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/atoms/card";
 type AddReceiptFormProps = {
-  onAddReceipt: (input: { name: string; total: number; tax: number; tip: number }) => Promise<void> | void;
+  onAddReceipt: (input: { name: string; tax: number; tip: number }) => Promise<void> | void;
 };
 
 export function AddReceiptForm({
   onAddReceipt,
 }: AddReceiptFormProps) {
   const [newName, setNewName] = useState("");
-  const [newTotal, setNewTotal] = useState("");
   const [newTax, setNewTax] = useState("");
   const [newTip, setNewTip] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const total = parseFloat(newTotal);
     const tax = parseFloat(newTax);
     const tip = parseFloat(newTip);
-    if (!newName || Number.isNaN(total) || Number.isNaN(tax) || Number.isNaN(tip)) return;
+    if (!newName || Number.isNaN(tax) || Number.isNaN(tip)) return;
 
     setSubmitting(true);
     try {
-      await onAddReceipt({ name: newName, total, tax, tip });
+      await onAddReceipt({ name: newName, tax, tip });
       setNewName("");
-      setNewTotal("");
       setNewTax("");
       setNewTip("");
     } finally {
@@ -47,13 +44,6 @@ export function AddReceiptForm({
             placeholder="Name"
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
-          />
-          <Input
-            type="number"
-            step="0.01"
-            placeholder="Total"
-            value={newTotal}
-            onChange={(e) => setNewTotal(e.target.value)}
           />
           <Input
             type="number"
