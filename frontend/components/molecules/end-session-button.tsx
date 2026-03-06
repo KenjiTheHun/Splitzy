@@ -1,6 +1,6 @@
-import { Button } from "../ui/button";
+import { Button } from "../atoms/button";
 import { graphql } from "@/lib/graphql";
-import { END_SESSION, JOIN_SESSION } from "@/utils/constants";
+import { END_SESSION, JOIN_SESSION } from "@/lib/constants";
 import { useRouter } from "next/navigation";
 import { resumeToPipeableStream } from "react-dom/server";
 
@@ -17,11 +17,6 @@ export default function EndSessionButton ({sessionId} : {sessionId: string}){
 
 
   return(
-
     <button className ="border px-2 py-1 text-sm" onClick = {onClick}>END SESSION</button>
-
   );
-
-
-
 }

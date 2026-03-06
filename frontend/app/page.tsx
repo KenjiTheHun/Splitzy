@@ -2,7 +2,7 @@
 
 import { graphql } from "@/lib/graphql";
 import { useEffect, useState } from "react";
-import { DELETE_RECEIPT_ITEM,UPDATE_RECEIPT_ITEM,ADD_RECEIPT_ITEM,DELETE_RECEIPT,ADD_RECEIPT, RECEIPTS_QUERY } from "../utils/constants";
+import { DELETE_RECEIPT_ITEM,UPDATE_RECEIPT_ITEM,ADD_RECEIPT_ITEM,DELETE_RECEIPT,ADD_RECEIPT, RECEIPTS_QUERY } from "@/lib/constants";
 import  JoinSessionButton  from "@/components/molecules/join-session-button";
 import { Secular_One } from "next/font/google";
 type Receipt = {

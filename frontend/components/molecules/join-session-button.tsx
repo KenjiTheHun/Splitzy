@@ -1,8 +1,6 @@
-import { Button } from "../ui/button";
 import { graphql } from "@/lib/graphql";
-import { JOIN_SESSION } from "@/utils/constants";
+import { JOIN_SESSION } from "@/lib/constants";
 import { useRouter } from "next/navigation";
-import { resumeToPipeableStream } from "react-dom/server";
 
 type JoinSessionResponse = {
   joinSession: string; 
@@ -16,13 +14,7 @@ export default function JoinSessionButton({receiptId} : {receiptId: string}){
     router.push(`/session/${result.joinSession}`)
   }
 
-
   return(
-
     <button className ="border px-2 py-1 text-sm" onClick = {onClick  }>JOIN SESSION</button>
-
   );
-
-
-
 }

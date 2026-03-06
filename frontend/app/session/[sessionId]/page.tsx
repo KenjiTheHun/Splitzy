@@ -1,10 +1,10 @@
 'use client'
-import { useEffect,useState } from "react";
-import { useRouter } from "next/router";
+import { useEffect, useState } from "react";
+import { useParams } from "next/navigation";
 import EndSessionButton from "@/components/molecules/end-session-button";
 import { Client } from '@stomp/stompjs';
 import { graphql } from "@/lib/graphql";
-import { RECEIPTS_QUERY } from "@/utils/constants";
+import { RECEIPTS_QUERY } from "@/lib/constants";
 
 
 export default function Session(){
@@ -25,10 +25,8 @@ export default function Session(){
       receiptId: string;
   };
 
-  const router = useRouter();
-  
-  // 1. Destructure the ID exactly as you named the file bracket: [sessionId]
-  const { sessionId } = router.query;
+  const params = useParams();
+  const sessionId = params?.sessionId;
   const sessionIdString = Array.isArray(sessionId) ? sessionId[0] : sessionId ?? "";
   const [error, setError] = useState<string | null>(null);
 
@@ -71,18 +69,8 @@ export default function Session(){
   return (
   
     <div>
-  <h1> test {sessionId}</h1>
-    
-    <EndSessionButton sessionId = {sessionIdString}></EndSessionButton>
+      <h1> test {sessionIdString}</h1>
+      <EndSessionButton sessionId = {sessionIdString}></EndSessionButton>
     </div>
-
-
-
   )
-
-
-
-
-
-
 }
