@@ -34,7 +34,9 @@ public class ReceiptService {
 
     @Transactional
     public Receipt addReceipt(String name, BigDecimal total, BigDecimal tax, BigDecimal tip) {
-        Receipt receipt = new Receipt(name, total, tax, tip);
+        // Receipt starts with total = tax + tip, need to manually add items to update total
+        BigDecimal initialTotal = safe(tax).add(safe(tip));
+        Receipt receipt = new Receipt(name, initialTotal, tax, tip);
         return receiptRepository.save(receipt);
     }
 
@@ -62,7 +64,9 @@ public class ReceiptService {
         Receipt receipt = receiptRepository.findById(receiptId)
                 .orElseThrow(() -> new IllegalArgumentException("Receipt not found: " + receiptId));
         ReceiptItem item = new ReceiptItem(receipt, food, cost);
-        return receiptItemRepository.save(item);
+        ReceiptItem savedItem = receiptItemRepository.save(item);
+        recalculateTotal(receiptId);
+        return savedItem;
     }
 
     @Transactional
@@ -71,17 +75,37 @@ public class ReceiptService {
                 .map(item -> {
                     if (food != null) item.setFood(food);
                     if (cost != null) item.setCost(cost);
-                    return receiptItemRepository.save(item);
+                    ReceiptItem savedItem = receiptItemRepository.save(item);
+                    recalculateTotal(savedItem.getReceiptId());
+                    return savedItem;
                 });
     }
 
     @Transactional
     public boolean deleteReceiptItem(Long id) {
-        if (!receiptItemRepository.existsById(id)) {
+        Optional<ReceiptItem> existingItem = receiptItemRepository.findById(id);
+        if (existingItem.isEmpty()) {
             return false;
         }
+
+        Long receiptId = existingItem.get().getReceiptId();
         receiptItemRepository.deleteById(id);
+        recalculateTotal(receiptId);
         return true;
+    }
+
+    private void recalculateTotal(Long receiptId) {
+        Receipt receipt = receiptRepository.findById(receiptId)
+                .orElseThrow(() -> new IllegalArgumentException("Receipt not found: " + receiptId));
+
+        BigDecimal itemsTotal = receiptItemRepository.findByReceipt_Id(receiptId).stream()
+                .map(ReceiptItem::getCost)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal total = itemsTotal.add(receipt.getTax()).add(receipt.getTip());
+
+        receipt.setTotal(total);
+        receiptRepository.save(receipt);
     }
 
     // public Long joinReceiptSessin(Long receiptId){
