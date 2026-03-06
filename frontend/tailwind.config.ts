@@ -10,6 +10,9 @@ export default {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ["var(--font-nunito)", "system-ui", "sans-serif"],
+      },
       colors: {
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
@@ -44,6 +47,13 @@ export default {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
+        mochi: {
+          blueberry: "hsl(var(--mochi-blueberry))",
+          melon: "hsl(var(--mochi-melon))",
+          taro: "hsl(var(--mochi-taro))",
+          mango: "hsl(var(--mochi-mango))",
+          vanilla: "hsl(var(--mochi-vanilla))",
+        },
         chart: {
           "1": "hsl(var(--chart-1))",
           "2": "hsl(var(--chart-2))",
@@ -56,6 +66,11 @@ export default {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
+      },
+      boxShadow: {
+        quirky: "3px 3px 0px 0px hsl(var(--border))",
+        "quirky-lg": "4px 4px 0px 0px hsl(var(--border))",
+        "quirky-primary": "3px 3px 0px 0px hsl(var(--primary-shadow))",
       },
     },
   },
