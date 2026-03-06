@@ -83,4 +83,9 @@ public class ReceiptService {
         receiptItemRepository.deleteById(id);
         return true;
     }
+
+    // public Long joinReceiptSessin(Long receiptId){
+    //   //check if there is currenlty a sesion and if not then we do something
+      
+    // }
 }
