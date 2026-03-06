@@ -1,0 +1,99 @@
+"use client";
+
+import { useState } from "react";
+import { Button } from "@/components/atoms/button";
+import { Input } from "@/components/atoms/input";
+import type { ReceiptItem } from "@/types/receipt";
+
+type ReceiptItemRowProps = {
+  item: ReceiptItem;
+  onUpdate: (input: { id: string; food?: string; cost?: number }) => Promise<void> | void;
+  onDelete: (id: string) => void;
+};
+
+export function ReceiptItemRow({
+  item,
+  onUpdate,
+  onDelete,
+}: ReceiptItemRowProps) {
+  const [isEditing, setIsEditing] = useState(false);
+  const [editFood, setEditFood] = useState(item.food);
+  const [editCost, setEditCost] = useState(String(item.cost ?? ""));
+  const [saving, setSaving] = useState(false);
+
+  const startEdit = () => {
+    setIsEditing(true);
+    setEditFood(item.food);
+    setEditCost(String(item.cost ?? ""));
+  };
+
+  const cancelEdit = () => {
+    setIsEditing(false);
+    setEditFood(item.food);
+    setEditCost(String(item.cost ?? ""));
+  };
+
+  const save = async () => {
+    if (!editFood && editCost === "") return;
+    const parsedCost = editCost === "" ? undefined : parseFloat(editCost);
+    if (parsedCost !== undefined && Number.isNaN(parsedCost)) return;
+
+    setSaving(true);
+    try {
+      await onUpdate({
+        id: item.id,
+        food: editFood || undefined,
+        cost: parsedCost,
+      });
+      setIsEditing(false);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (isEditing) {
+    return (
+      <li className="flex gap-2 items-center flex-wrap">
+        <Input
+          value={editFood}
+          onChange={(e) => setEditFood(e.target.value)}
+          placeholder="Food"
+          className="max-w-[180px]"
+        />
+        <Input
+          type="number"
+          step="0.01"
+          value={editCost}
+          onChange={(e) => setEditCost(e.target.value)}
+          placeholder="Cost"
+          className="max-w-[120px]"
+        />
+        <Button type="button" size="sm" onClick={save} disabled={saving}>
+          Save
+        </Button>
+        <Button type="button" variant="outline" size="sm" onClick={cancelEdit}>
+          Cancel
+        </Button>
+      </li>
+    );
+  }
+
+  return (
+    <li className="flex gap-2 items-center flex-wrap">
+      <span className="flex-1 min-w-[100px]">
+        {item.food} - ${item.cost}
+      </span>
+      <Button type="button" variant="outline" size="sm" onClick={startEdit}>
+        Edit
+      </Button>
+      <Button
+        type="button"
+        variant="destructive"
+        size="sm"
+        onClick={() => onDelete(item.id)}
+      >
+        Delete
+      </Button>
+    </li>
+  );
+}

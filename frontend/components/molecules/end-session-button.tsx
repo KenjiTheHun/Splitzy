@@ -1,22 +1,26 @@
-import { Button } from "../atoms/button";
 import { graphql } from "@/lib/graphql";
-import { END_SESSION, JOIN_SESSION } from "@/lib/constants";
-import { useRouter } from "next/navigation";
-import { resumeToPipeableStream } from "react-dom/server";
+import { END_SESSION } from "@/lib/constants";
+import { Button } from "@/components/atoms/button";
 
 type EndSessionResponse = {
-  joinSession: string; 
+  endSession?: string;
 };
-export default function EndSessionButton ({sessionId} : {sessionId: string}){
-  const router = useRouter();
 
-  const onClick = async ()=>{
-    const result = await graphql(END_SESSION, {sessionId : sessionId}) as EndSessionResponse
+export default function EndSessionButton({
+  sessionId,
+}: {
+  sessionId: string;
+}) {
+  const onClick = async () => {
+    const result = (await graphql(END_SESSION, {
+      sessionId,
+    })) as EndSessionResponse;
     console.log(result);
-  }
+  };
 
-
-  return(
-    <button className ="border px-2 py-1 text-sm" onClick = {onClick}>END SESSION</button>
+  return (
+    <Button variant="destructive" size="sm" onClick={onClick}>
+      End session
+    </Button>
   );
 }

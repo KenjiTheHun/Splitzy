@@ -1,30 +1,14 @@
-'use client'
+"use client";
+
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import EndSessionButton from "@/components/molecules/end-session-button";
-import { Client } from '@stomp/stompjs';
+import { Client } from "@stomp/stompjs";
 import { graphql } from "@/lib/graphql";
 import { RECEIPTS_QUERY } from "@/lib/constants";
+import type { Receipt } from "@/types/receipt";
 
-
-export default function Session(){
-
-  type Receipt = {
-      id: string;
-      name: string;
-      total: number;
-      tax: number;
-      tip: number;
-      items: ReceiptItem[];
-  };
-
-  type ReceiptItem = {
-      id: string;
-      food: string;
-      cost: number;
-      receiptId: string;
-  };
-
+export default function Session() {
   const params = useParams();
   const sessionId = params?.sessionId;
   const sessionIdString = Array.isArray(sessionId) ? sessionId[0] : sessionId ?? "";
