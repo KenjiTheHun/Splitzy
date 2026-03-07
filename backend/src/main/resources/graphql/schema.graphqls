@@ -16,6 +16,13 @@ type ReceiptItem {
   receiptId: ID!
 }
 
+type GroupMember {
+  id: ID!
+  name: String!
+  isVegan: Boolean!
+  isVegetarian: Boolean!
+}
+
 input AddReceiptInput {
   name: String!
   leaderName: String!
@@ -45,4 +52,5 @@ type Mutation {
   addReceiptItem(input: AddReceiptItemInput!): ReceiptItem!
   updateReceiptItem(id: ID!, input: UpdateReceiptItemInput!): ReceiptItem
   deleteReceiptItem(id: ID!): Boolean!
+  joinSession(receiptId: ID!, name: String!, isVegan: Boolean!, isVegetarian: Boolean!): GroupMember!
 }
