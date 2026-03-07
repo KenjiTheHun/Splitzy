@@ -21,9 +21,13 @@ public class Receipt {
     @Column(name = "time_created")
     private Instant timeCreated;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "group_leader_id")
+    @ManyToOne()
+    @JoinColumn(name = "group_leader_id", referencedColumnName = "id")
     private GroupMember groupLeader;
+
+    // @OneToOne()
+    // @JoinColumn(name = "session_id", referencedColumnName = "id")
+    // private Session session;
 
     @Column(name = "total", precision = 19, scale = 4)
     private BigDecimal total;

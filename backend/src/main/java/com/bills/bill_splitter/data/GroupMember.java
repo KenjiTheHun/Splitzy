@@ -2,12 +2,10 @@ package com.bills.bill_splitter.data;
 
 import jakarta.persistence.*;
 import java.math.BigDecimal;
+import java.util.List;
 
 @Entity
-@Table(
-    name = "group_members",
-    uniqueConstraints = @UniqueConstraint(columnNames = { "receipt_id", "name" })
-)
+@Table(name = "group_members", uniqueConstraints = @UniqueConstraint(columnNames = { "receipt_id", "name" }))
 public class GroupMember {
 
     @Id
@@ -15,9 +13,11 @@ public class GroupMember {
     @Column(name = "id")
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "receipt_id", nullable = false)
-    private Receipt receipt;
+    // @OneToMany(mappedBy = "groupLeader", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    // private List<Receipt> receipts;
+ 
+    // @OneToMany(mappedBy = "sessionOwner", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    // private List<Session> sessions;
 
     @Column(name = "name", nullable = false)
     private String name;
@@ -34,8 +34,7 @@ public class GroupMember {
     public GroupMember() {
     }
 
-    public GroupMember(Receipt receipt, String name, BigDecimal cost, boolean isVegan, boolean isVegetarian) {
-        this.receipt = receipt;
+    public GroupMember(String name, BigDecimal cost, boolean isVegan, boolean isVegetarian) {
         this.name = name;
         this.cost = cost;
         this.isVegan = isVegan;
@@ -50,13 +49,13 @@ public class GroupMember {
         this.id = id;
     }
 
-    public Receipt getReceipt() {
-        return receipt;
-    }
+    // public List<Receipt> getReceipt() {
+    //     return this.receipts;
+    // }
 
-    public void setReceipt(Receipt receipt) {
-        this.receipt = receipt;
-    }
+    // public void setReceipt(Receipt receipt) {
+    //     this.receipt = receipt;
+    // }
 
     public String getName() {
         return name;
