@@ -21,6 +21,9 @@ export const ADD_RECEIPT = `
     addReceipt(input: $input) {
       id
       name
+      total
+      tax
+      tip
       leaderName
       items { id food cost receiptId }
     }

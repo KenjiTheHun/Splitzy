@@ -50,6 +50,9 @@ public class Receipt {
     public Receipt(String name) {
         this.name = name;
         this.timeCreated = Instant.now();
+        this.total = BigDecimal.ZERO;
+        this.tax = BigDecimal.ZERO;
+        this.tip = BigDecimal.ZERO;
     }
 
     public Long getId() {

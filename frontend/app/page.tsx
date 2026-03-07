@@ -39,7 +39,7 @@ export default function Home() {
 
   const selectedReceipt = receipts.find((r) => r.id === selectedId);
 
-  const handleAddReceipt = async (input: { name: string; total: number; tax: number; tip: number }) => {
+  const handleAddReceipt = async (input: { name: string; leaderName: string }) => {
     try {
       const data = await graphql<{ addReceipt: Receipt }>(ADD_RECEIPT, {
         input,
