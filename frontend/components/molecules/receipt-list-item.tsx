@@ -6,33 +6,23 @@ import JoinSessionButton from "@/components/molecules/join-session-button";
 
 type ReceiptListItemProps = {
   receipt: Receipt;
-  isSelected: boolean;
-  onSelect: () => void;
   onDelete: (id: string) => void;
 };
 
 export function ReceiptListItem({
   receipt,
-  isSelected,
-  onSelect,
   onDelete,
 }: ReceiptListItemProps) {
+  const computedSubtotal = receipt.items.reduce((sum, item) => sum + (item.cost ?? 0), 0);
+
   return (
     <li className="flex gap-2 items-center flex-wrap rounded-xl border-2 border-mochi-melon/40 bg-white/60 p-3 transition-colors hover:bg-mochi-melon/10">
       <span className="flex-1 min-w-[120px] font-semibold">
         {receipt.name}{" "}
         <span className="text-muted-foreground font-normal text-sm">
-          ${receipt.total} + ${receipt.tax} tax + ${receipt.tip} tip
+          ${computedSubtotal.toFixed(2)} + ${receipt.tax} tax + ${receipt.tip} tip
         </span>
       </span>
-      <Button
-        type="button"
-        variant={isSelected ? "secondary" : "outline"}
-        size="sm"
-        onClick={onSelect}
-      >
-        Edit items
-      </Button>
       <Button
         type="button"
         variant="destructive"

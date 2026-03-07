@@ -6,15 +6,11 @@ import { ReceiptListItem } from "@/components/molecules/receipt-list-item";
 
 type ReceiptListProps = {
   receipts: Receipt[];
-  selectedId: string | null;
-  onSelectReceipt: (id: string) => void;
   onDeleteReceipt: (id: string) => void;
 };
 
 export function ReceiptList({
   receipts,
-  selectedId,
-  onSelectReceipt,
   onDeleteReceipt,
 }: ReceiptListProps) {
   return (
@@ -22,7 +18,7 @@ export function ReceiptList({
       <CardHeader>
         <CardTitle className="text-emerald-700">Receipt List</CardTitle>
         <CardDescription>
-          Click &quot;Edit items&quot; to add or edit line items for a receipt.
+          Join a session to add or edit line items for a receipt.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -31,8 +27,6 @@ export function ReceiptList({
             <ReceiptListItem
               key={r.id}
               receipt={r}
-              isSelected={selectedId === r.id}
-              onSelect={() => onSelectReceipt(r.id)}
               onDelete={onDeleteReceipt}
             />
           ))}

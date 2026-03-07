@@ -14,7 +14,7 @@ public class ReceiptItem {
     @Column(name = "id")
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne()
     @JoinColumn(name = "receipt_id", nullable = false)
     private Receipt receipt;
 

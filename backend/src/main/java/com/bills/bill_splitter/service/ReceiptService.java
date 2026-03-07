@@ -1,7 +1,9 @@
 package com.bills.bill_splitter.service;
 
+import com.bills.bill_splitter.data.GroupMember;
 import com.bills.bill_splitter.data.Receipt;
 import com.bills.bill_splitter.data.ReceiptItem;
+import com.bills.bill_splitter.data.GroupMemberRepository;
 import com.bills.bill_splitter.data.ReceiptItemRepository;
 import com.bills.bill_splitter.data.ReceiptRepository;
 import org.springframework.stereotype.Service;
@@ -16,10 +18,12 @@ public class ReceiptService {
 
     private final ReceiptRepository receiptRepository;
     private final ReceiptItemRepository receiptItemRepository;
+    private final GroupMemberRepository groupMemberRepository;
 
-    public ReceiptService(ReceiptRepository receiptRepository, ReceiptItemRepository receiptItemRepository) {
+    public ReceiptService(ReceiptRepository receiptRepository, ReceiptItemRepository receiptItemRepository, GroupMemberRepository groupMemberRepository) {
         this.receiptRepository = receiptRepository;
         this.receiptItemRepository = receiptItemRepository;
+        this.groupMemberRepository = groupMemberRepository;
     }
 
     @Transactional(readOnly = true)
@@ -33,8 +37,13 @@ public class ReceiptService {
     }
 
     @Transactional
-    public Receipt addReceipt(String name, BigDecimal total, BigDecimal tax, BigDecimal tip) {
-        Receipt receipt = new Receipt(name, total, tax, tip);
+    public Receipt addReceipt(String name, String leaderName) {
+        Receipt receipt = new Receipt(name);
+        receipt = receiptRepository.save(receipt);
+        GroupMember leader = new GroupMember(receipt, leaderName);
+        leader = groupMemberRepository.save(leader);
+        receipt.setGroupLeader(leader);
+        receipt.getGroupMembers().add(leader);
         return receiptRepository.save(receipt);
     }
 
@@ -62,7 +71,9 @@ public class ReceiptService {
         Receipt receipt = receiptRepository.findById(receiptId)
                 .orElseThrow(() -> new IllegalArgumentException("Receipt not found: " + receiptId));
         ReceiptItem item = new ReceiptItem(receipt, food, cost);
-        return receiptItemRepository.save(item);
+        ReceiptItem savedItem = receiptItemRepository.save(item);
+        recalculateTotal(receiptId);
+        return savedItem;
     }
 
     @Transactional
@@ -71,17 +82,37 @@ public class ReceiptService {
                 .map(item -> {
                     if (food != null) item.setFood(food);
                     if (cost != null) item.setCost(cost);
-                    return receiptItemRepository.save(item);
+                    ReceiptItem savedItem = receiptItemRepository.save(item);
+                    recalculateTotal(savedItem.getReceiptId());
+                    return savedItem;
                 });
     }
 
     @Transactional
     public boolean deleteReceiptItem(Long id) {
-        if (!receiptItemRepository.existsById(id)) {
+        Optional<ReceiptItem> existingItem = receiptItemRepository.findById(id);
+        if (existingItem.isEmpty()) {
             return false;
         }
+
+        Long receiptId = existingItem.get().getReceiptId();
         receiptItemRepository.deleteById(id);
+        recalculateTotal(receiptId);
         return true;
+    }
+
+    private void recalculateTotal(Long receiptId) {
+        Receipt receipt = receiptRepository.findById(receiptId)
+                .orElseThrow(() -> new IllegalArgumentException("Receipt not found: " + receiptId));
+
+        BigDecimal itemsTotal = receiptItemRepository.findByReceipt_Id(receiptId).stream()
+                .map(ReceiptItem::getCost)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal total = itemsTotal.add(receipt.getTax()).add(receipt.getTip());
+
+        receipt.setTotal(total);
+        receiptRepository.save(receipt);
     }
 
     // public Long joinReceiptSessin(Long receiptId){

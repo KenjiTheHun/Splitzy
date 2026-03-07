@@ -21,17 +21,21 @@ public class Receipt {
     @Column(name = "time_created")
     private Instant timeCreated;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "group_leader_id")
+    @ManyToOne()
+    @JoinColumn(name = "group_leader_id", referencedColumnName = "id")
     private GroupMember groupLeader;
 
-    @Column(name = "total", precision = 19, scale = 4)
+    // @OneToOne()
+    // @JoinColumn(name = "session_id", referencedColumnName = "id")
+    // private Session session;
+
+    @Column(name = "total", precision = 19, scale = 4, columnDefinition = "default 0")
     private BigDecimal total;
 
-    @Column(name = "tax", precision = 19, scale = 4)
+    @Column(name = "tax", precision = 19, scale = 4, columnDefinition = "default 0")
     private BigDecimal tax;
 
-    @Column(name = "tip", precision = 19, scale = 4)
+    @Column(name = "tip", precision = 19, scale = 4, columnDefinition = "default 0")
     private BigDecimal tip;
 
     @OneToMany(mappedBy = "receipt", cascade = CascadeType.ALL, orphanRemoval = true)
@@ -43,12 +47,12 @@ public class Receipt {
     public Receipt() {
     }
 
-    public Receipt(String name, BigDecimal total, BigDecimal tax, BigDecimal tip) {
+    public Receipt(String name) {
         this.name = name;
         this.timeCreated = Instant.now();
-        this.total = total;
-        this.tax = tax;
-        this.tip = tip;
+        this.total = BigDecimal.ZERO;
+        this.tax = BigDecimal.ZERO;
+        this.tip = BigDecimal.ZERO;
     }
 
     public Long getId() {
@@ -81,6 +85,11 @@ public class Receipt {
 
     public void setGroupLeader(GroupMember groupLeader) {
         this.groupLeader = groupLeader;
+    }
+
+    /** Exposed as leaderName in GraphQL; returns the group leader's name. */
+    public String getLeaderName() {
+        return groupLeader != null ? groupLeader.getName() : null;
     }
 
     public BigDecimal getTotal() {
