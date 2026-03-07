@@ -12,7 +12,7 @@ export default function JoinSessionButton({receiptId} : {receiptId: string}){
   const onClick = async ()=>{
     const result = await graphql(JOIN_SESSION, {receiptId}) as JoinSessionResponse
     console.log(result.joinSession);
-    router.push(`/session/${result.joinSession}`)
+    router.push(`/session/${result.joinSession}?receiptId=${receiptId}`)
   }
 
   return (

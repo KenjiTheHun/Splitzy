@@ -3,21 +3,16 @@
 import { graphql } from "@/lib/graphql";
 import { useEffect, useState } from "react";
 import {
-  DELETE_RECEIPT_ITEM,
-  UPDATE_RECEIPT_ITEM,
-  ADD_RECEIPT_ITEM,
   DELETE_RECEIPT,
   ADD_RECEIPT,
   RECEIPTS_QUERY,
 } from "@/lib/constants";
-import type { Receipt, ReceiptItem } from "@/types/receipt";
+import type { Receipt } from "@/types/receipt";
 import { AddReceiptForm } from "@/components/molecules/add-receipt-form";
 import { ReceiptList } from "@/components/organisms/receipt-list";
-import { ReceiptItemsSection } from "@/components/organisms/receipt-items-section";
 
 export default function Home() {
   const [receipts, setReceipts] = useState<Receipt[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -42,10 +37,12 @@ export default function Home() {
   const handleAddReceipt = async (input: { name: string; leaderName: string }) => {
     try {
       const data = await graphql<{ addReceipt: Receipt }>(ADD_RECEIPT, {
-        input,
+        input: {
+          ...input,
+          total: 0,
+        },
       });
       setReceipts((prev) => [...prev, data.addReceipt]);
-      setSelectedId(data.addReceipt.id);
     } catch (e) {
       setError(String(e));
     }
@@ -55,62 +52,6 @@ export default function Home() {
     try {
       await graphql(DELETE_RECEIPT, { id });
       setReceipts((prev) => prev.filter((r) => r.id !== id));
-      if (selectedId === id) setSelectedId(null);
-    } catch (e) {
-      setError(String(e));
-    }
-  };
-
-  const handleAddItem = async (input: { receiptId: string; food: string; cost: number }) => {
-    try {
-      const data = await graphql<{ addReceiptItem: ReceiptItem }>(ADD_RECEIPT_ITEM, {
-        input,
-      });
-      setReceipts((prev) =>
-        prev.map((r) =>
-          r.id === input.receiptId
-            ? { ...r, items: [...r.items, data.addReceiptItem] }
-            : r,
-        ),
-      );
-    } catch (e) {
-      setError(String(e));
-    }
-  };
-
-  const handleUpdateItem = async (input: { id: string; food?: string; cost?: number }) => {
-    try {
-      const data = await graphql<{ updateReceiptItem: ReceiptItem }>(
-        UPDATE_RECEIPT_ITEM,
-        {
-          id: input.id,
-          input: { food: input.food, cost: input.cost },
-        },
-      );
-      if (data.updateReceiptItem) {
-        setReceipts((prev) =>
-          prev.map((r) => ({
-            ...r,
-            items: r.items.map((i) =>
-              i.id === input.id ? data.updateReceiptItem! : i,
-            ),
-          })),
-        );
-      }
-    } catch (e) {
-      setError(String(e));
-    }
-  };
-
-  const handleDeleteItem = async (id: string) => {
-    try {
-      await graphql(DELETE_RECEIPT_ITEM, { id });
-      setReceipts((prev) =>
-        prev.map((r) => ({
-          ...r,
-          items: r.items.filter((i) => i.id !== id),
-        })),
-      );
     } catch (e) {
       setError(String(e));
     }
@@ -152,19 +93,8 @@ export default function Home() {
 
       <ReceiptList
         receipts={receipts}
-        selectedId={selectedId}
-        onSelectReceipt={setSelectedId}
         onDeleteReceipt={handleDeleteReceipt}
       />
-
-      {selectedReceipt && (
-        <ReceiptItemsSection
-          receipt={selectedReceipt}
-          onAddItem={handleAddItem}
-          onUpdateItem={handleUpdateItem}
-          onDeleteItem={handleDeleteItem}
-        />
-      )}
     </div>
   );
 }
