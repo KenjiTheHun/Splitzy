@@ -1,4 +1,4 @@
-# RFC: Session Creation, GraphQL Integration, and Next.js Routing Fixes
+# RFC: Session Ownership
 # Objective
 
 Define ownership for sessions, whoever created it should be the only one to add and delete receipt items in a session
