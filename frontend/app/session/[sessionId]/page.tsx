@@ -16,10 +16,10 @@ import { ReceiptItemsSection } from "@/components/organisms/receipt-items-sectio
 
 export default function Session() {
   const params = useParams();
-  const searchParams = useSearchParams();
+  // const searchParams = useSearchParams();
   const sessionId = params?.sessionId;
   const sessionIdString = Array.isArray(sessionId) ? sessionId[0] : sessionId ?? "";
-  const receiptId = searchParams.get("receiptId");
+  // const receiptId = searchParams.get("receiptId");
 
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -61,8 +61,8 @@ export default function Session() {
       loadReceipts();
   }, []);
 
-  const selectedReceipt = receiptId
-    ? receipts.find((r) => r.id === receiptId)
+  const selectedReceipt = sessionId
+    ? receipts.find((r) => r.id === sessionId)
     : receipts[0];
 
   const handleAddItem = async (input: { receiptId: string; food: string; cost: number }) => {
