@@ -29,13 +29,13 @@ public class Receipt {
     // @JoinColumn(name = "session_id", referencedColumnName = "id")
     // private Session session;
 
-    @Column(name = "total", precision = 19, scale = 4)
+    @Column(name = "total", precision = 19, scale = 4, columnDefinition = "default 0")
     private BigDecimal total;
 
-    @Column(name = "tax", precision = 19, scale = 4)
+    @Column(name = "tax", precision = 19, scale = 4, columnDefinition = "default 0")
     private BigDecimal tax;
 
-    @Column(name = "tip", precision = 19, scale = 4)
+    @Column(name = "tip", precision = 19, scale = 4, columnDefinition = "default 0")
     private BigDecimal tip;
 
     @OneToMany(mappedBy = "receipt", cascade = CascadeType.ALL, orphanRemoval = true)
@@ -47,12 +47,9 @@ public class Receipt {
     public Receipt() {
     }
 
-    public Receipt(String name, BigDecimal total, BigDecimal tax, BigDecimal tip) {
+    public Receipt(String name) {
         this.name = name;
         this.timeCreated = Instant.now();
-        this.total = total;
-        this.tax = tax;
-        this.tip = tip;
     }
 
     public Long getId() {
@@ -85,6 +82,11 @@ public class Receipt {
 
     public void setGroupLeader(GroupMember groupLeader) {
         this.groupLeader = groupLeader;
+    }
+
+    /** Exposed as leaderName in GraphQL; returns the group leader's name. */
+    public String getLeaderName() {
+        return groupLeader != null ? groupLeader.getName() : null;
     }
 
     public BigDecimal getTotal() {

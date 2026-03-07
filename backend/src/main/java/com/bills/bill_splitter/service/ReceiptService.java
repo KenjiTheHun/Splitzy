@@ -1,7 +1,9 @@
 package com.bills.bill_splitter.service;
 
+import com.bills.bill_splitter.data.GroupMember;
 import com.bills.bill_splitter.data.Receipt;
 import com.bills.bill_splitter.data.ReceiptItem;
+import com.bills.bill_splitter.data.GroupMemberRepository;
 import com.bills.bill_splitter.data.ReceiptItemRepository;
 import com.bills.bill_splitter.data.ReceiptRepository;
 import org.springframework.stereotype.Service;
@@ -16,10 +18,12 @@ public class ReceiptService {
 
     private final ReceiptRepository receiptRepository;
     private final ReceiptItemRepository receiptItemRepository;
+    private final GroupMemberRepository groupMemberRepository;
 
-    public ReceiptService(ReceiptRepository receiptRepository, ReceiptItemRepository receiptItemRepository) {
+    public ReceiptService(ReceiptRepository receiptRepository, ReceiptItemRepository receiptItemRepository, GroupMemberRepository groupMemberRepository) {
         this.receiptRepository = receiptRepository;
         this.receiptItemRepository = receiptItemRepository;
+        this.groupMemberRepository = groupMemberRepository;
     }
 
     @Transactional(readOnly = true)
@@ -33,8 +37,13 @@ public class ReceiptService {
     }
 
     @Transactional
-    public Receipt addReceipt(String name, BigDecimal total, BigDecimal tax, BigDecimal tip) {
-        Receipt receipt = new Receipt(name, total, tax, tip);
+    public Receipt addReceipt(String name, String leaderName) {
+        Receipt receipt = new Receipt(name);
+        receipt = receiptRepository.save(receipt);
+        GroupMember leader = new GroupMember(receipt, leaderName);
+        leader = groupMemberRepository.save(leader);
+        receipt.setGroupLeader(leader);
+        receipt.getGroupMembers().add(leader);
         return receiptRepository.save(receipt);
     }
 

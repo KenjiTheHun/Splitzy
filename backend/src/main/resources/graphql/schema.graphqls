@@ -1,6 +1,7 @@
 type Receipt {
   id: ID!
   name: String
+  leaderName: String
   timeCreated: String
   total: Float
   tax: Float
@@ -17,9 +18,7 @@ type ReceiptItem {
 
 input AddReceiptInput {
   name: String!
-  total: Float!
-  tax: Float!
-  tip: Float!
+  leaderName: String!
 }
 
 input AddReceiptItemInput {

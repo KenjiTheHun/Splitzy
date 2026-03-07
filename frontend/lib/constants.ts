@@ -21,9 +21,7 @@ export const ADD_RECEIPT = `
     addReceipt(input: $input) {
       id
       name
-      total
-      tax
-      tip
+      leaderName
       items { id food cost receiptId }
     }
   }
@@ -71,6 +69,6 @@ export const JOIN_SESSION = `
 
 export const END_SESSION = `
   mutation EndSession($sessionId: ID!){
-    endSession(sessionId: $sessionId)
+    endSession(receiptId: $receiptId)
   }
 `
