@@ -1,5 +1,5 @@
 import { graphql } from "@/lib/graphql";
-import { JOIN_SESSION } from "@/lib/constants";
+// import { JOIN_SESSION } from "@/lib/constants";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/atoms/button";
 

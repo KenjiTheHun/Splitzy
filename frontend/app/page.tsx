@@ -13,6 +13,7 @@ import { ReceiptList } from "@/components/organisms/receipt-list";
 
 export default function Home() {
   const [receipts, setReceipts] = useState<Receipt[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -38,8 +39,7 @@ export default function Home() {
     try {
       const data = await graphql<{ addReceipt: Receipt }>(ADD_RECEIPT, {
         input: {
-          ...input,
-          total: 0,
+          ...input
         },
       });
       setReceipts((prev) => [...prev, data.addReceipt]);
