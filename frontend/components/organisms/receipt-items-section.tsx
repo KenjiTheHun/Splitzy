@@ -16,6 +16,7 @@ type ReceiptItemsSectionProps = {
   onClaimItem: (itemId: string) => Promise<void> | void;
   onUnclaimItem: (itemId: string) => Promise<void> | void;
   currentMemberId: string | null;
+  isCreator: boolean;
   scanStatus?: ScanStatus;
 };
 
@@ -27,13 +28,14 @@ export function ReceiptItemsSection({
   onClaimItem,
   onUnclaimItem,
   currentMemberId,
+  isCreator,
   scanStatus = "idle",
 }: ReceiptItemsSectionProps) {
   const isScanning = scanStatus === "scanning";
 
   return (
     <>
-      {!isScanning && (
+      {!isScanning && isCreator && (
         <AddReceiptItemForm
           onAddItem={(input) => onAddItem({ receiptId: receipt.id, ...input })}
         />
@@ -61,6 +63,7 @@ export function ReceiptItemsSection({
                   onClaim={onClaimItem}
                   onUnclaim={onUnclaimItem}
                   currentMemberId={currentMemberId}
+                  isCreator={isCreator}
                 />
               ))}
             </ul>
