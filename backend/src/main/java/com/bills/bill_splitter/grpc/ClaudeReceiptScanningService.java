@@ -36,7 +36,7 @@ public class ClaudeReceiptScanningService extends ReceiptScanningServiceGrpc.Rec
             String base64Image = Base64.getEncoder().encodeToString(request.getReceiptImage().toByteArray());
 
             MessageCreateParams params = MessageCreateParams.builder()
-                    .model(Model.CLAUDE_HAIKU_3_5)
+                    .model(Model.CLAUDE_HAIKU_4_5)
                     .maxTokens(1024L)
                     .addMessage(MessageParam.builder()
                             .role(MessageParam.Role.USER)
@@ -65,7 +65,9 @@ public class ClaudeReceiptScanningService extends ReceiptScanningServiceGrpc.Rec
                     .findFirst()
                     .orElseThrow(() -> new RuntimeException("No text in Claude response"));
 
-            JsonNode json = objectMapper.readTree(responseText);
+            // Claude sometimes wraps JSON in markdown code fences (```json ... ```); strip them
+            String jsonText = stripMarkdownCodeFence(responseText);
+            JsonNode json = objectMapper.readTree(jsonText);
 
             ScanReceiptResponse.Builder responseBuilder = ScanReceiptResponse.newBuilder()
                     .setReceiptText(responseText)
@@ -89,5 +91,23 @@ public class ClaudeReceiptScanningService extends ReceiptScanningServiceGrpc.Rec
                     .withDescription("Failed to scan receipt: " + e.getMessage())
                     .asRuntimeException());
         }
+    }
+
+    /** Strip markdown code fences (e.g. ```json ... ```) so we can parse raw JSON. */
+    private static String stripMarkdownCodeFence(String text) {
+        if (text == null) return "";
+        String s = text.trim();
+        if (s.startsWith("```")) {
+            int afterFence = s.indexOf('\n');
+            if (afterFence != -1) {
+                s = s.substring(afterFence + 1);
+            } else {
+                s = s.replaceFirst("^```[a-zA-Z]*", "");
+            }
+        }
+        if (s.endsWith("```")) {
+            s = s.substring(0, s.lastIndexOf("```")).trim();
+        }
+        return s.trim();
     }
 }

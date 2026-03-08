@@ -88,7 +88,17 @@
 			<version>${grpc-spring-boot.version}</version>
 		</dependency>
 
-		<!-- gRPC core -->
+		<!-- gRPC: force consistent version (starters pull 1.63.x; we need 1.68.x for InternalConfiguratorRegistry) -->
+		<dependency>
+			<groupId>io.grpc</groupId>
+			<artifactId>grpc-api</artifactId>
+			<version>${grpc.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>io.grpc</groupId>
+			<artifactId>grpc-core</artifactId>
+			<version>${grpc.version}</version>
+		</dependency>
 		<dependency>
 			<groupId>io.grpc</groupId>
 			<artifactId>grpc-netty-shaded</artifactId>

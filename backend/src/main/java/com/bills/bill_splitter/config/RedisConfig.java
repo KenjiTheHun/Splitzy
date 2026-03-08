@@ -1,4 +1,4 @@
-package com.notes.app.config;
+package com.bills.bill_splitter.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -30,16 +30,6 @@ public class RedisConfig {
     template.setConnectionFactory(connectionFactory);
     template.setKeySerializer(RedisSerializer.string());
     template.setValueSerializer(RedisSerializer.byteArray());
-    return template;
-  }
-
-
-  @Bean
-  public RedisTemplate<String, String> stringRedisTemplate(RedisConnectionFactory connectionFactory) {
-    RedisTemplate<String, String> template = new RedisTemplate<>();
-    template.setConnectionFactory(connectionFactory);
-    template.setKeySerializer(RedisSerializer.string());
-    template.setValueSerializer(RedisSerializer.string());
     return template;
   }
 }

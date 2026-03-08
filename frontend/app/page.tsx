@@ -35,14 +35,22 @@ export default function Home() {
 
   const selectedReceipt = receipts.find((r) => r.id === selectedId);
 
-  const handleAddReceipt = async (input: { name: string; leaderName: string }) => {
+  const handleAddReceipt = async (input: { name: string; leaderName: string; receiptFile?: File }) => {
     try {
+      const { receiptFile, ...receiptInput } = input;
       const data = await graphql<{ addReceipt: Receipt }>(ADD_RECEIPT, {
-        input: {
-          ...input
-        },
+        input: receiptInput,
       });
       setReceipts((prev) => [...prev, data.addReceipt]);
+
+      if (receiptFile) {
+        const formData = new FormData();
+        formData.append("file", receiptFile);
+        await fetch(`/api/receipts/${data.addReceipt.id}/scan`, {
+          method: "POST",
+          body: formData,
+        });
+      }
     } catch (e) {
       setError(String(e));
     }
