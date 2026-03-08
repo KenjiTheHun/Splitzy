@@ -64,11 +64,16 @@ export const DELETE_RECEIPT_ITEM = `
   }
 `;
 
-// export const JOIN_SESSION = `
-//   mutation JoinSession($receiptId: ID!){
-//     joinSession(receiptId: $receiptId)
-//   }
-// `
+export const JOIN_SESSION = `
+  mutation JoinSession($receiptId: ID!, $name: String!, $isVegan: Boolean!, $isVegetarian: Boolean!) {
+    joinSession(receiptId: $receiptId, name: $name, isVegan: $isVegan, isVegetarian: $isVegetarian) {
+      id
+      name
+      isVegan
+      isVegetarian
+    }
+  }
+`;
 
 // export const END_SESSION = `
 //   mutation EndSession($sessionId: ID!){
