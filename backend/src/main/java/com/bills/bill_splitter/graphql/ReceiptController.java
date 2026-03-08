@@ -71,6 +71,7 @@ public class ReceiptController {
 
     @MutationMapping
     public ReceiptItem updateReceiptItem(@Argument String id, @Argument UpdateReceiptItemInput input) {
+        System.out.println("hitting receiptitem controller");
         return receiptService.updateReceiptItem(
                 Long.parseLong(id),
                 input.food(),

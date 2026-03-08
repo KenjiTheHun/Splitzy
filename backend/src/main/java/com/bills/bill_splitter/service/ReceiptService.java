@@ -11,6 +11,8 @@ import com.bills.bill_splitter.data.ReceiptRepository;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
+
 
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
@@ -25,20 +27,20 @@ public class ReceiptService {
     private final ReceiptItemRepository receiptItemRepository;
     private final GroupMemberRepository groupMemberRepository;
     private final ClaimRepository claimRepository;
-    private final SimpMessagingTemplate messagingTemplate;
+    private final SimpMessagingTemplate socket;
 
     public ReceiptService(
             ReceiptRepository receiptRepository,
             ReceiptItemRepository receiptItemRepository,
             GroupMemberRepository groupMemberRepository,
             ClaimRepository claimRepository,
-            SimpMessagingTemplate messagingTemplate
+            SimpMessagingTemplate socket
     ) {
         this.receiptRepository = receiptRepository;
         this.receiptItemRepository = receiptItemRepository;
         this.groupMemberRepository = groupMemberRepository;
         this.claimRepository = claimRepository;
-        this.messagingTemplate = messagingTemplate;
+        this.socket = socket;
     }
 
     @Transactional(readOnly = true)
@@ -90,6 +92,8 @@ public class ReceiptService {
         ReceiptItem item = new ReceiptItem(receipt, food, cost);
         ReceiptItem savedItem = receiptItemRepository.save(item);
         recalculateTotal(receiptId);
+        sendThroughSocket(receiptId.toString(),savedItem.getId().toString(), food, cost, "false");
+
         return savedItem;
     }
 
@@ -101,8 +105,10 @@ public class ReceiptService {
                     if (cost != null) item.setCost(cost);
                     ReceiptItem savedItem = receiptItemRepository.save(item);
                     recalculateTotal(savedItem.getReceiptId());
+                    sendThroughSocket(savedItem.getReceiptId().toString(), savedItem.getId().toString(), food, cost, "false");
                     return savedItem;
-                });
+                  }
+                );
     }
 
     @Transactional
@@ -113,6 +119,8 @@ public class ReceiptService {
         }
 
         Long receiptId = existingItem.get().getReceiptId();
+        sendThroughSocket(receiptId.toString(), id.toString(), "name", existingItem.get().getCost(), "true");
+
         receiptItemRepository.deleteById(id);
         recalculateTotal(receiptId);
         return true;
@@ -186,7 +194,7 @@ public class ReceiptService {
 
         Claim claim = new Claim(item, member);
         claimRepository.save(claim);
-        sendThroughSocket(item.getReceiptId(), item.getId(), item.getFood(), item.getCost(), "CLAIM", false);
+       sendThroughSocket(item.getReceiptId().toString(), item.getId().toString(), item.getFood(), item.getCost(), "false");
         return item;
     }
 
@@ -213,7 +221,7 @@ public class ReceiptService {
         }
 
         claimRepository.delete(existingClaim);
-        sendThroughSocket(item.getReceiptId(), item.getId(), item.getFood(), item.getCost(), "UNCLAIM", false);
+        sendThroughSocket(item.getReceiptId().toString(), item.getId().toString(), item.getFood(), item.getCost(), "false");
         return item;
     }
 
@@ -223,16 +231,9 @@ public class ReceiptService {
                 .map(Claim::getGroupMember);
     }
 
-    private void sendThroughSocket(Long receiptId, Long itemId, String food, BigDecimal cost, String eventType, boolean deleted) {
-        Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("eventType", eventType);
-        payload.put("receiptId", receiptId != null ? receiptId.toString() : null);
-        payload.put("itemId", itemId != null ? itemId.toString() : null);
-        payload.put("food", food);
-        payload.put("cost", cost);
-        payload.put("deleted", deleted);
-
-        messagingTemplate.convertAndSend("/topic/app", (Object) payload);
+    private void sendThroughSocket(String receiptId, String receiptItemId, String food, BigDecimal cost, String delete){
+        String destination = "/topic/app";
+        String payload = receiptId + "::" + food + "::" + cost.toString() + "::" + receiptItemId + "::" + delete;
+        socket.convertAndSend(destination, payload);
     }
-
 }
