@@ -15,4 +15,12 @@ message ScanReceiptRequest {
 
 message ScanReceiptResponse {
     string receipt_text = 1;
+    repeated ScannedItem items = 2;
+    string tax = 3;
+    string tip = 4;
+}
+
+message ScannedItem {
+    string food = 1;
+    string cost = 2;
 }

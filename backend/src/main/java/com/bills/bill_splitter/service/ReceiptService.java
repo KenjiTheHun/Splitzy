@@ -115,8 +115,12 @@ public class ReceiptService {
         receiptRepository.save(receipt);
     }
 
-    // public Long joinReceiptSessin(Long receiptId){
-    //   //check if there is currenlty a sesion and if not then we do something
-      
-    // }
+    @Transactional
+    public void updateReceiptTaxAndTip(Long receiptId, BigDecimal tax, BigDecimal tip) {
+        Receipt receipt = receiptRepository.findById(receiptId)
+                .orElseThrow(() -> new IllegalArgumentException("Receipt not found: " + receiptId));
+        receipt.setTax(tax);
+        receipt.setTip(tip);
+        recalculateTotal(receiptId);
+    }
 }
