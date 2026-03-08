@@ -66,7 +66,7 @@ export const ADD_RECEIPT = `
       total
       tax
       tip
-      leaderName
+      groupLeader { id name }
       items { id food cost receiptId }
     }
   }
