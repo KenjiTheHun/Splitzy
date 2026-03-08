@@ -1,11 +1,13 @@
 package com.bills.bill_splitter.graphql;
 
+import com.bills.bill_splitter.data.GroupMember;
 import com.bills.bill_splitter.data.Receipt;
 import com.bills.bill_splitter.data.ReceiptItem;
 import com.bills.bill_splitter.service.ReceiptService;
 import org.springframework.graphql.data.method.annotation.Argument;
 import org.springframework.graphql.data.method.annotation.MutationMapping;
 import org.springframework.graphql.data.method.annotation.QueryMapping;
+import org.springframework.graphql.data.method.annotation.SchemaMapping;
 import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -85,4 +87,25 @@ public class ReceiptController {
     public Boolean deleteReceiptItem(@Argument String id) {
         return receiptService.deleteReceiptItem(Long.parseLong(id));
     }
+
+    @MutationMapping
+    public com.bills.bill_splitter.data.GroupMember joinSession(@Argument String receiptId, @Argument String name, @Argument Boolean isVegan, @Argument Boolean isVegetarian) {
+        return receiptService.joinSession(Long.parseLong(receiptId), name, isVegan != null && isVegan, isVegetarian != null && isVegetarian);
+    }
+
+    @MutationMapping
+    public ReceiptItem claimReceiptItem(@Argument String receiptItemId, @Argument String memberId) {
+        return receiptService.claimReceiptItem(Long.parseLong(receiptItemId), Long.parseLong(memberId));
+    }
+
+    @MutationMapping
+    public ReceiptItem unclaimReceiptItem(@Argument String receiptItemId, @Argument String memberId) {
+        return receiptService.unclaimReceiptItem(Long.parseLong(receiptItemId), Long.parseLong(memberId));
+    }
+
+    @SchemaMapping(typeName = "ReceiptItem", field = "claimedBy")
+    public GroupMember claimedBy(ReceiptItem item) {
+        return receiptService.findClaimedByForReceiptItem(item.getId()).orElse(null);
+    }
+
 }

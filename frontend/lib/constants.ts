@@ -6,11 +6,45 @@ export const RECEIPTS_QUERY = `
       total
       tax
       tip
+      groupMembers {
+        id
+        name
+      }
       items {
         id
         food
         cost
         receiptId
+        claimedBy {
+          id
+          name
+        }
+      }
+    }
+  }
+`;
+
+export const RECEIPT_QUERY = `
+  query GetReceipt($id: ID!) {
+    receipt(id: $id) {
+      id
+      name
+      total
+      tax
+      tip
+      groupMembers {
+        id
+        name
+      }
+      items {
+        id
+        food
+        cost
+        receiptId
+        claimedBy {
+          id
+          name
+        }
       }
     }
   }
@@ -64,11 +98,40 @@ export const DELETE_RECEIPT_ITEM = `
   }
 `;
 
-// export const JOIN_SESSION = `
-//   mutation JoinSession($receiptId: ID!){
-//     joinSession(receiptId: $receiptId)
-//   }
-// `
+export const JOIN_SESSION = `
+  mutation JoinSession($receiptId: ID!, $name: String!, $isVegan: Boolean!, $isVegetarian: Boolean!) {
+    joinSession(receiptId: $receiptId, name: $name, isVegan: $isVegan, isVegetarian: $isVegetarian) {
+      id
+      name
+      isVegan
+      isVegetarian
+    }
+  }
+`;
+
+export const CLAIM_RECEIPT_ITEM = `
+  mutation ClaimReceiptItem($receiptItemId: ID!, $memberId: ID!) {
+    claimReceiptItem(receiptItemId: $receiptItemId, memberId: $memberId) {
+      id
+      claimedBy {
+        id
+        name
+      }
+    }
+  }
+`;
+
+export const UNCLAIM_RECEIPT_ITEM = `
+  mutation UnclaimReceiptItem($receiptItemId: ID!, $memberId: ID!) {
+    unclaimReceiptItem(receiptItemId: $receiptItemId, memberId: $memberId) {
+      id
+      claimedBy {
+        id
+        name
+      }
+    }
+  }
+`;
 
 // export const END_SESSION = `
 //   mutation EndSession($sessionId: ID!){

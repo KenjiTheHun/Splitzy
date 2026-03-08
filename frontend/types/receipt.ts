@@ -1,8 +1,14 @@
+export type GroupMember = {
+  id: string;
+  name: string;
+};
+
 export type ReceiptItem = {
   id: string;
   food: string;
   cost: number;
   receiptId: string;
+  claimedBy?: GroupMember | null;
 };
 
 export type Receipt = {
@@ -11,5 +17,6 @@ export type Receipt = {
   total: number;
   tax: number;
   tip: number;
+  groupMembers?: GroupMember[];
   items: ReceiptItem[];
 };

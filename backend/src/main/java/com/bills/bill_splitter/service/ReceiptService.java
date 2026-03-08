@@ -1,15 +1,16 @@
 package com.bills.bill_splitter.service;
 
+import com.bills.bill_splitter.data.Claim;
+import com.bills.bill_splitter.data.ClaimRepository;
 import com.bills.bill_splitter.data.GroupMember;
+import com.bills.bill_splitter.data.GroupMemberRepository;
 import com.bills.bill_splitter.data.Receipt;
 import com.bills.bill_splitter.data.ReceiptItem;
-import com.bills.bill_splitter.data.GroupMemberRepository;
 import com.bills.bill_splitter.data.ReceiptItemRepository;
 import com.bills.bill_splitter.data.ReceiptRepository;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.messaging.simp.SimpMessagingTemplate;
-
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -21,13 +22,20 @@ public class ReceiptService {
     private final ReceiptRepository receiptRepository;
     private final ReceiptItemRepository receiptItemRepository;
     private final GroupMemberRepository groupMemberRepository;
+    private final ClaimRepository claimRepository;
     private final SimpMessagingTemplate socket;
 
-
-    public ReceiptService(ReceiptRepository receiptRepository, ReceiptItemRepository receiptItemRepository, GroupMemberRepository groupMemberRepository, SimpMessagingTemplate socket) {
+    public ReceiptService(
+            ReceiptRepository receiptRepository,
+            ReceiptItemRepository receiptItemRepository,
+            GroupMemberRepository groupMemberRepository,
+            ClaimRepository claimRepository,
+            SimpMessagingTemplate socket
+    ) {
         this.receiptRepository = receiptRepository;
         this.receiptItemRepository = receiptItemRepository;
         this.groupMemberRepository = groupMemberRepository;
+        this.claimRepository = claimRepository;
         this.socket = socket;
     }
 
@@ -45,8 +53,10 @@ public class ReceiptService {
     public Receipt addReceipt(String name, String leaderName) {
         Receipt receipt = new Receipt(name);
         receipt = receiptRepository.save(receipt);
+
         GroupMember leader = new GroupMember(receipt, leaderName);
         leader = groupMemberRepository.save(leader);
+
         receipt.setGroupLeader(leader);
         receipt.getGroupMembers().add(leader);
         return receiptRepository.save(receipt);
@@ -78,7 +88,7 @@ public class ReceiptService {
         ReceiptItem item = new ReceiptItem(receipt, food, cost);
         ReceiptItem savedItem = receiptItemRepository.save(item);
         recalculateTotal(receiptId);
-        sendThroughSocket(receiptId.toString(),savedItem.getId().toString(), food, cost, "false");
+        sendThroughSocket(receiptId.toString(), savedItem.getId().toString(), food, cost, "false", "");
 
         return savedItem;
     }
@@ -91,7 +101,7 @@ public class ReceiptService {
                     if (cost != null) item.setCost(cost);
                     ReceiptItem savedItem = receiptItemRepository.save(item);
                     recalculateTotal(savedItem.getReceiptId());
-                    sendThroughSocket(savedItem.getReceiptId().toString(), savedItem.getId().toString(), food, cost, "false");
+                    sendThroughSocket(savedItem.getReceiptId().toString(), savedItem.getId().toString(), food, cost, "false", "");
                     return savedItem;
                   }
                 );
@@ -105,7 +115,7 @@ public class ReceiptService {
         }
 
         Long receiptId = existingItem.get().getReceiptId();
-        sendThroughSocket(receiptId.toString(), id.toString(), "name", existingItem.get().getCost(), "true");
+        sendThroughSocket(receiptId.toString(), id.toString(), "name", existingItem.get().getCost(), "true", "");
 
         receiptItemRepository.deleteById(id);
         recalculateTotal(receiptId);
@@ -135,9 +145,114 @@ public class ReceiptService {
         recalculateTotal(receiptId);
     }
 
-    private void sendThroughSocket(String receiptId, String receiptItemId, String food, BigDecimal cost, String delete) {
+    @Transactional
+    public GroupMember joinSession(Long receiptId, String name, boolean isVegan, boolean isVegetarian) {
+        Receipt receipt = receiptRepository.findById(receiptId)
+                .orElseThrow(() -> new IllegalArgumentException("Receipt not found: " + receiptId));
+
+        if (name == null) {
+            throw new IllegalArgumentException("Name is required to join session.");
+        } else {
+            name = name.trim();
+        }
+
+        // Check if member already exists to avoid duplicate key exception
+        Optional<GroupMember> existing = groupMemberRepository.findByReceipt_IdAndName(receiptId, name);
+        if (existing.isPresent()) {
+            return existing.get();
+        }
+
+        // Create new member
+        GroupMember member = new GroupMember(receipt, name);
+        member.setVegan(isVegan);
+        member.setVegetarian(isVegetarian);
+        return groupMemberRepository.save(member);
+    }
+
+    @Transactional
+    public ReceiptItem claimReceiptItem(Long receiptItemId, Long memberId) {
+        ReceiptItem item = receiptItemRepository.findById(receiptItemId)
+                .orElseThrow(() -> new IllegalArgumentException("Receipt item not found: " + receiptItemId));
+
+        GroupMember member = groupMemberRepository.findById(memberId)
+                .orElseThrow(() -> new IllegalArgumentException("Group member not found: " + memberId));
+
+        Long itemReceiptId = item.getReceiptId();
+        Long memberReceiptId = member.getReceipt() != null ? member.getReceipt().getId() : null;
+        if (itemReceiptId == null || memberReceiptId == null || !itemReceiptId.equals(memberReceiptId)) {
+            throw new IllegalArgumentException("Member cannot claim an item from a different receipt.");
+        }
+
+        Optional<Claim> existingClaim = claimRepository.findByReceiptItem_Id(receiptItemId);
+        if (existingClaim.isPresent()) {
+            Claim claim = existingClaim.get();
+            if (claim.getGroupMember() != null && memberId.equals(claim.getGroupMember().getId())) {
+                return item;
+            }
+            throw new IllegalStateException("This item has already been claimed.");
+        }
+
+        Claim claim = new Claim(item, member);
+        claimRepository.save(claim);
+        sendThroughSocket(
+            item.getReceiptId().toString(),
+            item.getId().toString(),
+            item.getFood(),
+            item.getCost(),
+            "claim",
+            member.getId() + "|" + member.getName()
+        );
+        return item;
+    }
+
+    @Transactional
+    public ReceiptItem unclaimReceiptItem(Long receiptItemId, Long memberId) {
+        ReceiptItem item = receiptItemRepository.findById(receiptItemId)
+                .orElseThrow(() -> new IllegalArgumentException("Receipt item not found: " + receiptItemId));
+
+        GroupMember member = groupMemberRepository.findById(memberId)
+                .orElseThrow(() -> new IllegalArgumentException("Group member not found: " + memberId));
+
+        Long itemReceiptId = item.getReceiptId();
+        Long memberReceiptId = member.getReceipt() != null ? member.getReceipt().getId() : null;
+        if (itemReceiptId == null || memberReceiptId == null || !itemReceiptId.equals(memberReceiptId)) {
+            throw new IllegalArgumentException("Member cannot unclaim an item from a different receipt.");
+        }
+
+        Claim existingClaim = claimRepository.findByReceiptItem_Id(receiptItemId)
+                .orElseThrow(() -> new IllegalStateException("This item is not currently claimed."));
+
+        Long claimingMemberId = existingClaim.getGroupMember() != null ? existingClaim.getGroupMember().getId() : null;
+        if (claimingMemberId == null || !memberId.equals(claimingMemberId)) {
+            throw new IllegalStateException("Only the member who claimed this item can unclaim it.");
+        }
+
+        claimRepository.delete(existingClaim);
+        sendThroughSocket(
+            item.getReceiptId().toString(),
+            item.getId().toString(),
+            item.getFood(),
+            item.getCost(),
+            "unclaim",
+            member.getId() + "|" + member.getName()
+        );
+        return item;
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<GroupMember> findClaimedByForReceiptItem(Long receiptItemId) {
+        return claimRepository.findByReceiptItem_Id(receiptItemId)
+                .map(Claim::getGroupMember);
+    }
+
+    private void sendThroughSocket(String receiptId, String receiptItemId, String food, BigDecimal cost, String action, String userInfo) {
         String destination = "/topic/app";
-        String payload = receiptId + "::" + food + "::" + cost.toString() + "::" + receiptItemId + "::" + delete;
+        String payload = receiptId
+                + "::" + food
+                + "::" + cost.toString()
+                + "::" + receiptItemId
+                + "::" + action
+                + "::" + userInfo;
         socket.convertAndSend(destination, payload);
     }
 }
