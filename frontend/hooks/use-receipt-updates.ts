@@ -13,11 +13,12 @@ export function handleReceiptItemEvent(
   body: string,
   sessionId: string,
   setReceipts: React.Dispatch<React.SetStateAction<Receipt[]>>,
+  setTotal: React.Dispatch<React.SetStateAction<number>>,
 ) {
   const event: ItemEvent = JSON.parse(body);
 
-  setReceipts((prev) =>
-    prev.map((r) => {
+  setReceipts((prev) => {
+    const next = prev.map((r) => {
       if (String(r.id) !== sessionId) return r;
 
       switch (event.action) {
@@ -73,6 +74,13 @@ export function handleReceiptItemEvent(
         default:
           return r;
       }
-    }),
-  );
+    });
+
+    // Recalculate total from the updated session receipt
+    const updatedReceipt = next.find((r) => String(r.id) === sessionId);
+    const newTotal = updatedReceipt?.items.reduce((sum, item) => sum + (item.cost ?? 0), 0) ?? 0;
+    setTotal(newTotal);
+
+    return next;
+  });
 }

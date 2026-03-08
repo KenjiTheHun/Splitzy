@@ -16,6 +16,7 @@ type ReceiptItemsSectionProps = {
   onClaimItem: (itemId: string) => Promise<void> | void;
   onUnclaimItem: (itemId: string) => Promise<void> | void;
   currentMemberId: string | null;
+  totalCost: number;
   scanStatus?: ScanStatus;
 };
 
@@ -27,6 +28,7 @@ export function ReceiptItemsSection({
   onClaimItem,
   onUnclaimItem,
   currentMemberId,
+  totalCost,
   scanStatus = "idle",
 }: ReceiptItemsSectionProps) {
   const isScanning = scanStatus === "scanning";
@@ -66,6 +68,20 @@ export function ReceiptItemsSection({
             </ul>
           )}
         </CardContent>
+        <section className="flex flex-col items-end px-6 pb-6 space-y-1 text-sm">
+          <div className="flex justify-between w-40 text-muted-foreground">
+            <span>Tax:</span>
+            <span>{receipt.tax}</span>
+          </div>
+          <div className="flex justify-between w-40 text-muted-foreground">
+            <span>Tip:</span>
+            <span>{receipt.tip}</span>
+          </div>
+          <div className="flex justify-between w-40 pt-2 text-base font-bold border-t ">
+            <span>Total:</span>
+            <span>{totalCost + receipt.tip + receipt.tax}</span>
+          </div>
+        </section>
       </Card>
     </>
   );

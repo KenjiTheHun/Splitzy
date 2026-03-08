@@ -23,6 +23,7 @@ export default function Session() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [receipts, setReceipts] = useState<Receipt[]>([]);
+  const [total, setTotal] = useState<number>(0);
   const [currentMemberId, setCurrentMemberId] = useState<string | null>(null);
   const [showJoinDialog, setShowJoinDialog] = useState(false);
 
@@ -35,6 +36,9 @@ export default function Session() {
 
       // If receipt already has items on load, clear scanning state
       const receipt = loadedReceipts.find((r) => r.id === sessionIdString);
+      const total = receipt?.items.reduce((sum, item) => sum + (item.cost ?? 0), 0) ?? 0;
+      setTotal(total);
+      setTotal(total);
       markIdleIfHasItems(receipt != null && receipt.items.length > 0);
     } catch (e) {
       setError(String(e));
@@ -75,7 +79,7 @@ export default function Session() {
     () => [
       {
         topic: `/topic/receipt-items/${sessionIdString}`,
-        callback: (body: string) => handleReceiptItemEvent(body, sessionIdString, setReceipts),
+        callback: (body: string) => handleReceiptItemEvent(body, sessionIdString, setReceipts, setTotal),
       },
       {
         topic: `/topic/receipt-scans/${sessionIdString}`,
@@ -159,6 +163,7 @@ export default function Session() {
               onClaimItem={handleClaimItem}
               onUnclaimItem={handleUnclaimItem}
               currentMemberId={currentMemberId}
+              totalCost= {total}
               scanStatus={scanStatus}
             />
           )}
