@@ -95,6 +95,18 @@ export const CLAIM_RECEIPT_ITEM = `
   }
 `;
 
+export const UNCLAIM_RECEIPT_ITEM = `
+  mutation UnclaimReceiptItem($receiptItemId: ID!, $memberId: ID!) {
+    unclaimReceiptItem(receiptItemId: $receiptItemId, memberId: $memberId) {
+      id
+      claimedBy {
+        id
+        name
+      }
+    }
+  }
+`;
+
 // export const END_SESSION = `
 //   mutation EndSession($sessionId: ID!){
 //     endSession(receiptId: $receiptId)

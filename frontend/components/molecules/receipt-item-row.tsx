@@ -11,6 +11,7 @@ type ReceiptItemRowProps = {
   onUpdate: (input: { id: string; food?: string; cost?: number }) => Promise<void> | void;
   onDelete: (id: string) => void;
   onClaim: (itemId: string) => Promise<void> | void;
+  onUnclaim: (itemId: string) => Promise<void> | void;
   currentMemberId: string | null;
 };
 
@@ -19,6 +20,7 @@ export function ReceiptItemRow({
   onUpdate,
   onDelete,
   onClaim,
+  onUnclaim,
   currentMemberId,
 }: ReceiptItemRowProps) {
   const [isEditing, setIsEditing] = useState(false);
@@ -26,6 +28,7 @@ export function ReceiptItemRow({
   const [editCost, setEditCost] = useState(String(item.cost ?? ""));
   const [saving, setSaving] = useState(false);
   const [claiming, setClaiming] = useState(false);
+  const [unclaiming, setUnclaiming] = useState(false);
 
   const startEdit = () => {
     setIsEditing(true);
@@ -68,6 +71,21 @@ export function ReceiptItemRow({
       setClaiming(false);
     }
   };
+
+  const unclaim = async () => {
+    if (!currentMemberId) {
+      return;
+    }
+    setUnclaiming(true);
+    try {
+      await onUnclaim(item.id);
+    } finally {
+      setUnclaiming(false);
+    }
+  };
+
+  const claimedByCurrentMember =
+    !!item.claimedBy && !!currentMemberId && String(item.claimedBy.id) === currentMemberId;
 
   if (isEditing) {
     return (
@@ -112,6 +130,19 @@ export function ReceiptItemRow({
           disabled={!currentMemberId}
           claiming={claiming}
         />
+      )}
+      {claimedByCurrentMember && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={unclaiming}
+          onClick={() => {
+            void unclaim();
+          }}
+        >
+          {unclaiming ? "Unclaiming..." : "Unclaim"}
+        </Button>
       )}
       <Button type="button" variant="outline" size="sm" onClick={startEdit}>
         Edit

@@ -11,6 +11,7 @@ type ReceiptItemsSectionProps = {
   onUpdateItem: (input: { id: string; food?: string; cost?: number }) => Promise<void> | void;
   onDeleteItem: (id: string) => void;
   onClaimItem: (itemId: string) => Promise<void> | void;
+  onUnclaimItem: (itemId: string) => Promise<void> | void;
   currentMemberId: string | null;
 };
 
@@ -20,6 +21,7 @@ export function ReceiptItemsSection({
   onUpdateItem,
   onDeleteItem,
   onClaimItem,
+  onUnclaimItem,
   currentMemberId,
 }: ReceiptItemsSectionProps) {
   return (
@@ -43,6 +45,7 @@ export function ReceiptItemsSection({
                 onUpdate={onUpdateItem}
                 onDelete={onDeleteItem}
                 onClaim={onClaimItem}
+                onUnclaim={onUnclaimItem}
                 currentMemberId={currentMemberId}
               />
             ))}

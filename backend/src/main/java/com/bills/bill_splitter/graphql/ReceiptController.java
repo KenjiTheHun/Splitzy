@@ -8,7 +8,6 @@ import org.springframework.graphql.data.method.annotation.Argument;
 import org.springframework.graphql.data.method.annotation.MutationMapping;
 import org.springframework.graphql.data.method.annotation.QueryMapping;
 import org.springframework.graphql.data.method.annotation.SchemaMapping;
-import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,11 +18,9 @@ import java.util.List;
 public class ReceiptController {
 
     private final ReceiptService receiptService;
-    private final SimpMessagingTemplate messagingTemplate;
 
-    public ReceiptController(ReceiptService receiptService, SimpMessagingTemplate messagingTemplate) {
+    public ReceiptController(ReceiptService receiptService) {
         this.receiptService = receiptService;
-        this.messagingTemplate = messagingTemplate;
     }
 
     @QueryMapping
@@ -65,26 +62,20 @@ public class ReceiptController {
 
     @MutationMapping
     public ReceiptItem addReceiptItem(@Argument AddReceiptItemInput input) {
-        ReceiptItem item = receiptService.addReceiptItem(
+        return receiptService.addReceiptItem(
                 input.receiptId(),
                 input.food(),
                 toBigDecimal(input.cost())
         );
-        broadcastReceiptUpdate(item.getReceiptId());
-        return item;
     }
 
     @MutationMapping
     public ReceiptItem updateReceiptItem(@Argument String id, @Argument UpdateReceiptItemInput input) {
-        ReceiptItem item = receiptService.updateReceiptItem(
+        return receiptService.updateReceiptItem(
                 Long.parseLong(id),
                 input.food(),
                 toBigDecimal(input.cost())
         ).orElse(null);
-        if (item != null) {
-            broadcastReceiptUpdate(item.getReceiptId());
-        }
-        return item;
     }
 
     private static BigDecimal toBigDecimal(Double value) {
@@ -93,11 +84,7 @@ public class ReceiptController {
 
     @MutationMapping
     public Boolean deleteReceiptItem(@Argument String id) {
-        Boolean deleted = receiptService.deleteReceiptItem(Long.parseLong(id));
-        if (Boolean.TRUE.equals(deleted)) {
-            messagingTemplate.convertAndSend("/topic/app", "receipt-updated");
-        }
-        return deleted;
+        return receiptService.deleteReceiptItem(Long.parseLong(id));
     }
 
     @MutationMapping
@@ -107,9 +94,12 @@ public class ReceiptController {
 
     @MutationMapping
     public ReceiptItem claimReceiptItem(@Argument String receiptItemId, @Argument String memberId) {
-        ReceiptItem item = receiptService.claimReceiptItem(Long.parseLong(receiptItemId), Long.parseLong(memberId));
-        broadcastReceiptUpdate(item.getReceiptId());
-        return item;
+        return receiptService.claimReceiptItem(Long.parseLong(receiptItemId), Long.parseLong(memberId));
+    }
+
+    @MutationMapping
+    public ReceiptItem unclaimReceiptItem(@Argument String receiptItemId, @Argument String memberId) {
+        return receiptService.unclaimReceiptItem(Long.parseLong(receiptItemId), Long.parseLong(memberId));
     }
 
     @SchemaMapping(typeName = "ReceiptItem", field = "claimedBy")
@@ -117,7 +107,4 @@ public class ReceiptController {
         return receiptService.findClaimedByForReceiptItem(item.getId()).orElse(null);
     }
 
-    private void broadcastReceiptUpdate(Long receiptId) {
-        messagingTemplate.convertAndSend("/topic/app", "receipt-updated:" + receiptId);
-    }
 }

@@ -8,11 +8,14 @@ import com.bills.bill_splitter.data.Receipt;
 import com.bills.bill_splitter.data.ReceiptItem;
 import com.bills.bill_splitter.data.ReceiptItemRepository;
 import com.bills.bill_splitter.data.ReceiptRepository;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -22,17 +25,20 @@ public class ReceiptService {
     private final ReceiptItemRepository receiptItemRepository;
     private final GroupMemberRepository groupMemberRepository;
     private final ClaimRepository claimRepository;
+    private final SimpMessagingTemplate messagingTemplate;
 
     public ReceiptService(
             ReceiptRepository receiptRepository,
             ReceiptItemRepository receiptItemRepository,
             GroupMemberRepository groupMemberRepository,
-            ClaimRepository claimRepository
+            ClaimRepository claimRepository,
+            SimpMessagingTemplate messagingTemplate
     ) {
         this.receiptRepository = receiptRepository;
         this.receiptItemRepository = receiptItemRepository;
         this.groupMemberRepository = groupMemberRepository;
         this.claimRepository = claimRepository;
+        this.messagingTemplate = messagingTemplate;
     }
 
     @Transactional(readOnly = true)
@@ -180,6 +186,34 @@ public class ReceiptService {
 
         Claim claim = new Claim(item, member);
         claimRepository.save(claim);
+        sendThroughSocket(item.getReceiptId(), item.getId(), item.getFood(), item.getCost(), "CLAIM", false);
+        return item;
+    }
+
+    @Transactional
+    public ReceiptItem unclaimReceiptItem(Long receiptItemId, Long memberId) {
+        ReceiptItem item = receiptItemRepository.findById(receiptItemId)
+                .orElseThrow(() -> new IllegalArgumentException("Receipt item not found: " + receiptItemId));
+
+        GroupMember member = groupMemberRepository.findById(memberId)
+                .orElseThrow(() -> new IllegalArgumentException("Group member not found: " + memberId));
+
+        Long itemReceiptId = item.getReceiptId();
+        Long memberReceiptId = member.getReceipt() != null ? member.getReceipt().getId() : null;
+        if (itemReceiptId == null || memberReceiptId == null || !itemReceiptId.equals(memberReceiptId)) {
+            throw new IllegalArgumentException("Member cannot unclaim an item from a different receipt.");
+        }
+
+        Claim existingClaim = claimRepository.findByReceiptItem_Id(receiptItemId)
+                .orElseThrow(() -> new IllegalStateException("This item is not currently claimed."));
+
+        Long claimingMemberId = existingClaim.getGroupMember() != null ? existingClaim.getGroupMember().getId() : null;
+        if (claimingMemberId == null || !memberId.equals(claimingMemberId)) {
+            throw new IllegalStateException("Only the member who claimed this item can unclaim it.");
+        }
+
+        claimRepository.delete(existingClaim);
+        sendThroughSocket(item.getReceiptId(), item.getId(), item.getFood(), item.getCost(), "UNCLAIM", false);
         return item;
     }
 
@@ -187,6 +221,18 @@ public class ReceiptService {
     public Optional<GroupMember> findClaimedByForReceiptItem(Long receiptItemId) {
         return claimRepository.findByReceiptItem_Id(receiptItemId)
                 .map(Claim::getGroupMember);
+    }
+
+    private void sendThroughSocket(Long receiptId, Long itemId, String food, BigDecimal cost, String eventType, boolean deleted) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("eventType", eventType);
+        payload.put("receiptId", receiptId != null ? receiptId.toString() : null);
+        payload.put("itemId", itemId != null ? itemId.toString() : null);
+        payload.put("food", food);
+        payload.put("cost", cost);
+        payload.put("deleted", deleted);
+
+        messagingTemplate.convertAndSend("/topic/app", (Object) payload);
     }
 
 }

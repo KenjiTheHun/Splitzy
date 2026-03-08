@@ -11,6 +11,7 @@ import {
   UPDATE_RECEIPT_ITEM,
   DELETE_RECEIPT_ITEM,
   CLAIM_RECEIPT_ITEM,
+  UNCLAIM_RECEIPT_ITEM,
 } from "@/lib/constants";
 import type { Receipt, ReceiptItem } from "@/types/receipt";
 import { ReceiptItemsSection } from "@/components/organisms/receipt-items-section";
@@ -146,6 +147,18 @@ export default function Session() {
     }
   };
 
+  const handleUnclaimItem = async (itemId: string) => {
+    try {
+      await graphql(UNCLAIM_RECEIPT_ITEM, {
+        receiptItemId: itemId,
+        memberId: currentMemberId,
+      });
+      await loadReceipts();
+    } catch (e) {
+      setError(String(e));
+    }
+  };
+
   if (loading) {
     return (
       <div className="w-full max-w-2xl mx-auto p-6 text-center">
@@ -182,6 +195,7 @@ export default function Session() {
               onUpdateItem={handleUpdateItem}
               onDeleteItem={handleDeleteItem}
               onClaimItem={handleClaimItem}
+              onUnclaimItem={handleUnclaimItem}
               currentMemberId={currentMemberId}
             />
           )}
