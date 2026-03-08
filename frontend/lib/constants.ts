@@ -15,6 +15,10 @@ export const RECEIPTS_QUERY = `
         food
         cost
         receiptId
+        claimedBy {
+          id
+          name
+        }
       }
     }
   }
@@ -75,6 +79,18 @@ export const JOIN_SESSION = `
       name
       isVegan
       isVegetarian
+    }
+  }
+`;
+
+export const CLAIM_RECEIPT_ITEM = `
+  mutation ClaimReceiptItem($receiptItemId: ID!, $memberId: ID!) {
+    claimReceiptItem(receiptItemId: $receiptItemId, memberId: $memberId) {
+      id
+      claimedBy {
+        id
+        name
+      }
     }
   }
 `;

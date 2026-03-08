@@ -3,23 +3,29 @@
 import { useState } from "react";
 import { Button } from "@/components/atoms/button";
 import { Input } from "@/components/atoms/input";
+import ClaimReceiptItemButton from "@/components/molecules/claim-receipt-item-button";
 import type { ReceiptItem } from "@/types/receipt";
 
 type ReceiptItemRowProps = {
   item: ReceiptItem;
   onUpdate: (input: { id: string; food?: string; cost?: number }) => Promise<void> | void;
   onDelete: (id: string) => void;
+  onClaim: (itemId: string) => Promise<void> | void;
+  currentMemberId: string | null;
 };
 
 export function ReceiptItemRow({
   item,
   onUpdate,
   onDelete,
+  onClaim,
+  currentMemberId,
 }: ReceiptItemRowProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [editFood, setEditFood] = useState(item.food);
   const [editCost, setEditCost] = useState(String(item.cost ?? ""));
   const [saving, setSaving] = useState(false);
+  const [claiming, setClaiming] = useState(false);
 
   const startEdit = () => {
     setIsEditing(true);
@@ -48,6 +54,18 @@ export function ReceiptItemRow({
       setIsEditing(false);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const claim = async () => {
+    if (!currentMemberId) {
+      return;
+    }
+    setClaiming(true);
+    try {
+      await onClaim(item.id);
+    } finally {
+      setClaiming(false);
     }
   };
 
@@ -82,7 +100,19 @@ export function ReceiptItemRow({
     <li className="flex gap-2 items-center flex-wrap rounded-xl border-2 border-mochi-taro/40 bg-white/60 p-3 transition-colors hover:bg-mochi-taro/10">
       <span className="flex-1 min-w-[100px] font-semibold">
         {item.food} <span className="text-muted-foreground font-normal text-sm">${item.cost}</span>
+        {item.claimedBy && (
+          <span className="ml-2 text-xs text-mochi-taro font-semibold">
+            Claimed by {item.claimedBy.name}
+          </span>
+        )}
       </span>
+      {!item.claimedBy && (
+        <ClaimReceiptItemButton
+          onClaim={claim}
+          disabled={!currentMemberId}
+          claiming={claiming}
+        />
+      )}
       <Button type="button" variant="outline" size="sm" onClick={startEdit}>
         Edit
       </Button>
