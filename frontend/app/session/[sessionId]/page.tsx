@@ -29,6 +29,7 @@ export default function Session() {
   const [receipts, setReceipts] = useState<Receipt[]>([]);
   const [currentMemberId, setCurrentMemberId] = useState<string | null>(null);
 
+
   useEffect(()=>{
       const client = new Client({
     brokerURL: "ws://localhost:8080/ws",
@@ -114,18 +115,21 @@ export default function Session() {
     ? receipts.find((r) => r.id === sessionIdString)
     : receipts[0];
 
+  const selectedReceipt = sessionIdString
+    ? receipts.find((r) => r.id === sessionIdString)
+    : receipts[0];
   const handleAddItem = async (input: { receiptId: string; food: string; cost: number }) => {
     try {
       const data = await graphql<{ addReceiptItem: ReceiptItem }>(ADD_RECEIPT_ITEM, {
         input,
       });
-      setReceipts((prev) =>
-        prev.map((r) =>
-          r.id === input.receiptId
-            ? { ...r, items: [...r.items, data.addReceiptItem] }
-            : r,
-        ),
-      );
+      // setReceipts((prev) =>
+      //   prev.map((r) =>
+      //     r.id === input.receiptId
+      //       ? { ...r, items: [...r.items, data.addReceiptItem] }
+      //       : r,
+      //   ),
+      // );
     } catch (e) {
       setError(String(e));
     }
@@ -140,16 +144,16 @@ export default function Session() {
           input: { food: input.food, cost: input.cost },
         },
       );
-      if (data.updateReceiptItem) {
-        setReceipts((prev) =>
-          prev.map((r) => ({
-            ...r,
-            items: r.items.map((i) =>
-              i.id === input.id ? data.updateReceiptItem! : i,
-            ),
-          })),
-        );
-      }
+      // if (data.updateReceiptItem) {
+      //   setReceipts((prev) =>
+      //     prev.map((r) => ({
+      //       ...r,
+      //       items: r.items.map((i) =>
+      //         i.id === input.id ? data.updateReceiptItem! : i,
+      //       ),
+      //     })),
+      //   );
+      // }
     } catch (e) {
       setError(String(e));
     }
