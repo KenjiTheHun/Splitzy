@@ -13,11 +13,14 @@ export function handleReceiptItemEvent(
   body: string,
   sessionId: string,
   setReceipts: React.Dispatch<React.SetStateAction<Receipt[]>>,
+  setTotal: React.Dispatch<React.SetStateAction<number>>,
+  setUserCost: React.Dispatch<React.SetStateAction<number>>,
+  tax: number | undefined
 ) {
   const event: ItemEvent = JSON.parse(body);
 
-  setReceipts((prev) =>
-    prev.map((r) => {
+  setReceipts((prev) => {
+    const next = prev.map((r) => {
       if (String(r.id) !== sessionId) return r;
 
       switch (event.action) {
@@ -73,6 +76,22 @@ export function handleReceiptItemEvent(
         default:
           return r;
       }
-    }),
-  );
+    });
+
+    // Recalculate total from the updated session receipt
+    const updatedReceipt = next.find((r) => String(r.id) === sessionId);
+    const newTotal = updatedReceipt?.items.reduce((sum, item) => sum + (item.cost ?? 0), 0) ?? 0;
+    setTotal(newTotal);
+    const newUserCost = updatedReceipt?.items.reduce((sum, item) => {
+      const claims = item.claimedBy ? [item.claimedBy] : [];
+      const userClaimed = claims.some((c) => c.id === event.memberId);
+      console.log("component: ", userClaimed);
+      console.log("component cliaims: ", claims);
+      if (!userClaimed) return sum;
+      return sum + (item.cost ?? 0) / claims.length;
+    }, 0) ?? 0;
+    setUserCost(newUserCost);
+
+    return next;
+  });
 }
