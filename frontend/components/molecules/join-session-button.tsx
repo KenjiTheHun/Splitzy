@@ -54,6 +54,14 @@ export default function JoinSessionButton({ receiptId }: { receiptId: string }) 
       })) as JoinSessionResponse;
 
       if (result?.joinSession) {
+        localStorage.setItem(
+          `receipt-profile:${receiptId}`,
+          JSON.stringify({
+            name: result.joinSession.name,
+            isVegan: result.joinSession.isVegan,
+            isVegetarian: result.joinSession.isVegetarian,
+          }),
+        );
         setOpen(false);
         router.push(`/session/${receiptId}`);
       }

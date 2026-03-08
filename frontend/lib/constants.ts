@@ -6,6 +6,10 @@ export const RECEIPTS_QUERY = `
       total
       tax
       tip
+      groupMembers {
+        id
+        name
+      }
       items {
         id
         food

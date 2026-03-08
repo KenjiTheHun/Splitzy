@@ -86,7 +86,19 @@ public class ReceiptController {
     }
 
     @MutationMapping
-    public com.bills.bill_splitter.data.GroupMember joinSession(@Argument String receiptId, @Argument String name, @Argument Boolean isVegan) {
-        return receiptService.joinSession(Long.parseLong(receiptId), name, isVegan != null && isVegan);
+    public com.bills.bill_splitter.data.GroupMember joinSession(
+            @Argument String receiptId,
+            @Argument String name,
+            @Argument Boolean isVegan,
+            @Argument Boolean isVegetarian
+    ) {
+        boolean vegan = Boolean.TRUE.equals(isVegan);
+        boolean vegetarian = Boolean.TRUE.equals(isVegetarian);
+        return receiptService.joinSession(
+                Long.parseLong(receiptId),
+                name,
+                vegan,
+                vegetarian
+        );
     }
 }

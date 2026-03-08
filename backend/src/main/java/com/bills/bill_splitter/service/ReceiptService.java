@@ -38,10 +38,15 @@ public class ReceiptService {
     }
 
     @Transactional
-    public Receipt addReceipt(String name, BigDecimal total, BigDecimal tax, BigDecimal tip) {
-        // Receipt starts with total = tax + tip, need to manually add items to update total
-        BigDecimal initialTotal = safe(tax).add(safe(tip));
-        Receipt receipt = new Receipt(name, initialTotal, tax, tip);
+    public Receipt addReceipt(String name, String leaderName) {
+        Receipt receipt = new Receipt(name);
+        receipt = receiptRepository.save(receipt);
+
+        GroupMember leader = new GroupMember(receipt, leaderName);
+        leader = groupMemberRepository.save(leader);
+
+        receipt.setGroupLeader(leader);
+        receipt.getGroupMembers().add(leader);
         return receiptRepository.save(receipt);
     }
 
@@ -129,22 +134,17 @@ public class ReceiptService {
             name = name.trim();
         }
 
-        try {
-            GroupMember member = new GroupMember(receipt, name);
-            member.setVegan(isVegan);
-            member.setVegetarian(isVegetarian);
-            return groupMemberRepository.save(member);
-        } catch (DataIntegrityViolationException e) {
-            // duplicate name is assumed to be the same user (for now)
-            Optional<GroupMember> existing = groupMemberRepository.findByReceipt_IdAndName(receiptId, name);
-            if (existing.isPresent()) {
-                return existing.get();
-            }
-            throw e;
+        // Check if member already exists to avoid duplicate key exception
+        Optional<GroupMember> existing = groupMemberRepository.findByReceipt_IdAndName(receiptId, name);
+        if (existing.isPresent()) {
+            return existing.get();
         }
+
+        // Create new member
+        GroupMember member = new GroupMember(receipt, name);
+        member.setVegan(isVegan);
+        member.setVegetarian(isVegetarian);
+        return groupMemberRepository.save(member);
     }
 
-    private static BigDecimal safe(BigDecimal value) {
-        return value == null ? BigDecimal.ZERO : value;
-    }
 }

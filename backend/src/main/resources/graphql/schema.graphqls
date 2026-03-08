@@ -6,6 +6,7 @@ type Receipt {
   total: Float
   tax: Float
   tip: Float
+  groupMembers: [GroupMember!]!
   items: [ReceiptItem!]!
 }
 

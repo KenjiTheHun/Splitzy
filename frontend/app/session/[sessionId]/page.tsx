@@ -13,6 +13,7 @@ import {
 } from "@/lib/constants";
 import type { Receipt, ReceiptItem } from "@/types/receipt";
 import { ReceiptItemsSection } from "@/components/organisms/receipt-items-section";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/atoms/card";
 
 export default function Session() {
   const params = useParams();
@@ -61,9 +62,10 @@ export default function Session() {
       loadReceipts();
   }, []);
 
-  const selectedReceipt = receiptId
-    ? receipts.find((r) => r.id === receiptId)
-    : receipts[0];
+  const selectedReceipt =
+    receipts.find((r) => r.id === sessionIdString) ??
+    (receiptId ? receipts.find((r) => r.id === receiptId) : undefined) ??
+    receipts[0];
 
   const handleAddItem = async (input: { receiptId: string; food: string; cost: number }) => {
     try {
@@ -137,24 +139,52 @@ export default function Session() {
   }
 
   return (
-    <div className="w-full max-w-2xl mx-auto p-6 space-y-6">
+    <div className="w-full max-w-6xl mx-auto p-6 space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">Session {sessionIdString}</h1>
         <EndSessionButton sessionId={sessionIdString} />
       </div>
 
-      {!selectedReceipt && (
-        <p className="text-muted-foreground">No receipt found for this session.</p>
-      )}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <section>
+          {!selectedReceipt && (
+            <p className="text-muted-foreground">No receipt found for this session.</p>
+          )}
 
-      {selectedReceipt && (
-        <ReceiptItemsSection
-          receipt={selectedReceipt}
-          onAddItem={handleAddItem}
-          onUpdateItem={handleUpdateItem}
-          onDeleteItem={handleDeleteItem}
-        />
-      )}
+          {selectedReceipt && (
+            <ReceiptItemsSection
+              receipt={selectedReceipt}
+              onAddItem={handleAddItem}
+              onUpdateItem={handleUpdateItem}
+              onDeleteItem={handleDeleteItem}
+            />
+          )}
+        </section>
+
+        <aside>
+          <Card className="bg-mochi-taro/20 border-mochi-taro/50 sticky top-6">
+            <CardHeader>
+              <CardTitle className="text-purple-700">Group Members</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {!selectedReceipt || (selectedReceipt.groupMembers?.length ?? 0) === 0 ? (
+                <p className="text-sm text-muted-foreground">No members have joined this receipt yet.</p>
+              ) : (
+                <ul className="space-y-2">
+                  {selectedReceipt.groupMembers!.map((member) => (
+                    <li
+                      key={member.id}
+                      className="rounded-lg border border-mochi-taro/40 bg-white/70 px-3 py-2 text-sm font-medium"
+                    >
+                      {member.name}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+        </aside>
+      </div>
     </div>
   );
 }
