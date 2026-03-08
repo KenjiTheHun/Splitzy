@@ -7,7 +7,7 @@ import { graphql } from "@/lib/graphql";
 import { RECEIPTS_QUERY } from "@/lib/constants";
 import type { Receipt } from "@/types/receipt";
 import { ReceiptItemsSection } from "@/components/organisms/receipt-items-section";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/atoms/card";
+import { GroupMembersCard } from "@/components/organisms/group-members-card";
 import { Button } from "@/components/atoms/button";
 import { useStompClient } from "@/hooks/use-stomp-client";
 import { handleReceiptMessage } from "@/hooks/use-receipt-updates";
@@ -52,6 +52,25 @@ export default function Session() {
   const { handleAddItem, handleUpdateItem, handleDeleteItem, handleClaimItem, handleUnclaimItem } =
     useReceiptItems(setReceipts, setError, currentMemberId);
 
+  const handleMemberJoined = useCallback((body: string) => {
+    const parts = body.split("::");
+    const memberId = parts[0];
+    const memberName = parts[1];
+    if (!memberId || !memberName) return;
+
+    setReceipts((prev) =>
+      prev.map((r) => {
+        if (String(r.id) !== sessionIdString) return r;
+        // Skip if member already in list
+        if (r.groupMembers?.some((m) => String(m.id) === memberId)) return r;
+        return {
+          ...r,
+          groupMembers: [...(r.groupMembers ?? []), { id: memberId, name: memberName }],
+        };
+      }),
+    );
+  }, [sessionIdString]);
+
   const subscriptions = useMemo(
     () => [
       {
@@ -62,8 +81,12 @@ export default function Session() {
         topic: `/topic/receipt-scans/${sessionIdString}`,
         callback: handleScanMessage,
       },
+      {
+        topic: `/topic/members/${sessionIdString}`,
+        callback: handleMemberJoined,
+      },
     ],
-    [sessionIdString, handleScanMessage],
+    [sessionIdString, handleScanMessage, handleMemberJoined],
   );
 
   useStompClient(subscriptions);
@@ -142,30 +165,10 @@ export default function Session() {
         </section>
 
         <aside>
-          <Card className="bg-mochi-taro/20 border-mochi-taro/50 sticky top-6">
-            <CardHeader>
-              <CardTitle className="text-purple-700">Group Members</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {!selectedReceipt || (selectedReceipt.groupMembers?.length ?? 0) === 0 ? (
-                <p className="text-sm text-muted-foreground">No members have joined this receipt yet.</p>
-              ) : (
-                <ul className="space-y-2">
-                  {selectedReceipt.groupMembers!.map((member) => (
-                    <li
-                      key={member.id}
-                      className="rounded-lg border border-mochi-taro/40 bg-white/70 px-3 py-2 text-sm font-medium"
-                    >
-                      {member.name}
-                      {String(member.id) === currentMemberId && (
-                        <span className="ml-1 text-mochi-taro font-semibold">(me)</span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </CardContent>
-          </Card>
+          <GroupMembersCard
+            members={selectedReceipt?.groupMembers ?? []}
+            currentMemberId={currentMemberId}
+          />
         </aside>
       </div>
 

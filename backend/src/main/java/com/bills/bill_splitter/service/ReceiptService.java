@@ -166,7 +166,9 @@ public class ReceiptService {
         GroupMember member = new GroupMember(receipt, name);
         member.setVegan(isVegan);
         member.setVegetarian(isVegetarian);
-        return groupMemberRepository.save(member);
+        GroupMember saved = groupMemberRepository.save(member);
+        sendMemberJoinedEvent(receiptId, saved);
+        return saved;
     }
 
     @Transactional
@@ -243,6 +245,12 @@ public class ReceiptService {
     public Optional<GroupMember> findClaimedByForReceiptItem(Long receiptItemId) {
         return claimRepository.findByReceiptItem_Id(receiptItemId)
                 .map(Claim::getGroupMember);
+    }
+
+    private void sendMemberJoinedEvent(Long receiptId, GroupMember member) {
+        String destination = "/topic/members/" + receiptId;
+        String payload = member.getId() + "::" + member.getName();
+        socket.convertAndSend(destination, payload);
     }
 
     private void sendThroughSocket(String receiptId, String receiptItemId, String food, BigDecimal cost, String action, String userInfo) {
