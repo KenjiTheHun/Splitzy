@@ -25,6 +25,7 @@ export default function Session() {
   const [loading, setLoading] = useState(true);
   const [receipts, setReceipts] = useState<Receipt[]>([]);
 
+
   useEffect(()=>{
       const client = new Client({
     brokerURL: "ws://localhost:8080/ws",
@@ -32,7 +33,29 @@ export default function Session() {
     onConnect: () => {
       console.log("Connected!");
       client.subscribe("/topic/app", (msg) => {
-        console.log("Received:", msg);
+        console.log("Received:", msg.body);
+        const parts = msg.body.split("::")
+        const receiptId  = parts[0];
+        if (receiptId == sessionId){
+          console.log("dis is true");
+          const itemName = parts[1];
+          const cost =  Number(parts[2]);
+          const itemId = parts[3]
+
+          setReceipts((prev) =>
+            prev.map((r) =>
+                r.id === receiptId
+                    ? {
+                        ...r,
+                        items: r.items.map((i) =>
+                            i.id === itemId ? { ...i, food: itemName, cost } : i
+                        ),
+                    }
+                    : r
+            )
+          );
+        }
+
       });
     },
 
@@ -59,12 +82,13 @@ export default function Session() {
 
   useEffect(() => {
       loadReceipts();
-  }, []);
+  }, [receipts]);
+  
 
+  
   const selectedReceipt = sessionId
-    ? receipts.find((r) => r.id === sessionId)
-    : receipts[0];
-
+          ? receipts.find((r) => r.id === sessionId)
+          : receipts[0];
   const handleAddItem = async (input: { receiptId: string; food: string; cost: number }) => {
     try {
       const data = await graphql<{ addReceiptItem: ReceiptItem }>(ADD_RECEIPT_ITEM, {
