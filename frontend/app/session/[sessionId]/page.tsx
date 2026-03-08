@@ -8,10 +8,12 @@ import { RECEIPTS_QUERY } from "@/lib/constants";
 import type { Receipt } from "@/types/receipt";
 import { ReceiptItemsSection } from "@/components/organisms/receipt-items-section";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/atoms/card";
+import { Button } from "@/components/atoms/button";
 import { useStompClient } from "@/hooks/use-stomp-client";
 import { handleReceiptMessage } from "@/hooks/use-receipt-updates";
 import { useReceiptScan } from "@/hooks/use-receipt-scan";
 import { useReceiptItems } from "@/hooks/use-receipt-items";
+import { JoinSessionDialog } from "@/components/molecules/join-session-dialog";
 
 export default function Session() {
   const params = useParams();
@@ -22,6 +24,7 @@ export default function Session() {
   const [loading, setLoading] = useState(true);
   const [receipts, setReceipts] = useState<Receipt[]>([]);
   const [currentMemberId, setCurrentMemberId] = useState<string | null>(null);
+  const [showJoinDialog, setShowJoinDialog] = useState(false);
 
   const loadReceipts = useCallback(async () => {
     try {
@@ -73,9 +76,11 @@ export default function Session() {
         const member = JSON.parse(storedMember);
         if (member?.id != null) {
           setCurrentMemberId(String(member.id));
+          return;
         }
       } catch {}
     }
+    setShowJoinDialog(true);
   }, [loadReceipts, sessionIdString]);
 
   const selectedReceipt = sessionIdString
@@ -102,7 +107,12 @@ export default function Session() {
     <div className="w-full max-w-6xl mx-auto p-6 space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">Session {sessionIdString}</h1>
-        <EndSessionButton sessionId={sessionIdString} />
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={() => setShowJoinDialog(true)}>
+            Switch User
+          </Button>
+          <EndSessionButton sessionId={sessionIdString} />
+        </div>
       </div>
 
       {scanStatus === "failed" && (
@@ -158,6 +168,16 @@ export default function Session() {
           </Card>
         </aside>
       </div>
+
+      <JoinSessionDialog
+        receiptId={sessionIdString}
+        open={showJoinDialog}
+        onJoined={(member) => {
+          setCurrentMemberId(String(member.id));
+          setShowJoinDialog(false);
+          loadReceipts();
+        }}
+      />
     </div>
   );
 }
