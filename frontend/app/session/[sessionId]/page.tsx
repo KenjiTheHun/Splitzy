@@ -115,9 +115,7 @@ export default function Session() {
     ? receipts.find((r) => r.id === sessionIdString)
     : receipts[0];
 
-  const selectedReceipt = sessionIdString
-    ? receipts.find((r) => r.id === sessionIdString)
-    : receipts[0];
+
   const handleAddItem = async (input: { receiptId: string; food: string; cost: number }) => {
     try {
       const data = await graphql<{ addReceiptItem: ReceiptItem }>(ADD_RECEIPT_ITEM, {
