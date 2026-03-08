@@ -1,5 +1,7 @@
 package com.bills.bill_splitter.service;
 
+import com.bills.bill_splitter.data.Claim;
+import com.bills.bill_splitter.data.ClaimRepository;
 import com.bills.bill_splitter.data.GroupMember;
 import com.bills.bill_splitter.data.GroupMemberRepository;
 import com.bills.bill_splitter.data.Receipt;
@@ -19,11 +21,18 @@ public class ReceiptService {
     private final ReceiptRepository receiptRepository;
     private final ReceiptItemRepository receiptItemRepository;
     private final GroupMemberRepository groupMemberRepository;
+    private final ClaimRepository claimRepository;
 
-    public ReceiptService(ReceiptRepository receiptRepository, ReceiptItemRepository receiptItemRepository, GroupMemberRepository groupMemberRepository) {
+    public ReceiptService(
+            ReceiptRepository receiptRepository,
+            ReceiptItemRepository receiptItemRepository,
+            GroupMemberRepository groupMemberRepository,
+            ClaimRepository claimRepository
+    ) {
         this.receiptRepository = receiptRepository;
         this.receiptItemRepository = receiptItemRepository;
         this.groupMemberRepository = groupMemberRepository;
+        this.claimRepository = claimRepository;
     }
 
     @Transactional(readOnly = true)
@@ -41,11 +50,7 @@ public class ReceiptService {
         Receipt receipt = new Receipt(name);
         receipt = receiptRepository.save(receipt);
 
-        if (leaderName == null || leaderName.trim().isBlank()) {
-            throw new IllegalArgumentException("Leader name is required.");
-        }
-        String trimmedLeaderName = leaderName.trim();
-        GroupMember leader = new GroupMember(receipt, trimmedLeaderName);
+        GroupMember leader = new GroupMember(receipt, leaderName);
         leader = groupMemberRepository.save(leader);
 
         receipt.setGroupLeader(leader);
@@ -133,22 +138,55 @@ public class ReceiptService {
 
         if (name == null) {
             throw new IllegalArgumentException("Name is required to join session.");
+        } else {
+            name = name.trim();
         }
 
-        String trimmedName = name.trim();
-        if (trimmedName.isBlank()) {
-            throw new IllegalArgumentException("Name is required to join session.");
-        }
-
-        Optional<GroupMember> existing = groupMemberRepository.findByReceipt_IdAndName(receiptId, trimmedName);
+        // Check if member already exists to avoid duplicate key exception
+        Optional<GroupMember> existing = groupMemberRepository.findByReceipt_IdAndName(receiptId, name);
         if (existing.isPresent()) {
             return existing.get();
         }
 
-        GroupMember member = new GroupMember(receipt, trimmedName);
+        // Create new member
+        GroupMember member = new GroupMember(receipt, name);
         member.setVegan(isVegan);
         member.setVegetarian(isVegetarian);
         return groupMemberRepository.save(member);
+    }
+
+    @Transactional
+    public ReceiptItem claimReceiptItem(Long receiptItemId, Long memberId) {
+        ReceiptItem item = receiptItemRepository.findById(receiptItemId)
+                .orElseThrow(() -> new IllegalArgumentException("Receipt item not found: " + receiptItemId));
+
+        GroupMember member = groupMemberRepository.findById(memberId)
+                .orElseThrow(() -> new IllegalArgumentException("Group member not found: " + memberId));
+
+        Long itemReceiptId = item.getReceiptId();
+        Long memberReceiptId = member.getReceipt() != null ? member.getReceipt().getId() : null;
+        if (itemReceiptId == null || memberReceiptId == null || !itemReceiptId.equals(memberReceiptId)) {
+            throw new IllegalArgumentException("Member cannot claim an item from a different receipt.");
+        }
+
+        Optional<Claim> existingClaim = claimRepository.findByReceiptItem_Id(receiptItemId);
+        if (existingClaim.isPresent()) {
+            Claim claim = existingClaim.get();
+            if (claim.getGroupMember() != null && memberId.equals(claim.getGroupMember().getId())) {
+                return item;
+            }
+            throw new IllegalStateException("This item has already been claimed.");
+        }
+
+        Claim claim = new Claim(item, member);
+        claimRepository.save(claim);
+        return item;
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<GroupMember> findClaimedByForReceiptItem(Long receiptItemId) {
+        return claimRepository.findByReceiptItem_Id(receiptItemId)
+                .map(Claim::getGroupMember);
     }
 
 }
