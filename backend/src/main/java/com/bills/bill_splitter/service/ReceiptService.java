@@ -92,7 +92,7 @@ public class ReceiptService {
         ReceiptItem item = new ReceiptItem(receipt, food, cost);
         ReceiptItem savedItem = receiptItemRepository.save(item);
         recalculateTotal(receiptId);
-        sendThroughSocket(receiptId.toString(),savedItem.getId().toString(), food, cost, "false");
+        sendThroughSocket(receiptId.toString(), savedItem.getId().toString(), food, cost, "false", "");
 
         return savedItem;
     }
@@ -105,7 +105,7 @@ public class ReceiptService {
                     if (cost != null) item.setCost(cost);
                     ReceiptItem savedItem = receiptItemRepository.save(item);
                     recalculateTotal(savedItem.getReceiptId());
-                    sendThroughSocket(savedItem.getReceiptId().toString(), savedItem.getId().toString(), food, cost, "false");
+                    sendThroughSocket(savedItem.getReceiptId().toString(), savedItem.getId().toString(), food, cost, "false", "");
                     return savedItem;
                   }
                 );
@@ -119,7 +119,7 @@ public class ReceiptService {
         }
 
         Long receiptId = existingItem.get().getReceiptId();
-        sendThroughSocket(receiptId.toString(), id.toString(), "name", existingItem.get().getCost(), "true");
+        sendThroughSocket(receiptId.toString(), id.toString(), "name", existingItem.get().getCost(), "true", "");
 
         receiptItemRepository.deleteById(id);
         recalculateTotal(receiptId);
