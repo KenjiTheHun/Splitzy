@@ -24,21 +24,33 @@ export default function Session() {
   const [loading, setLoading] = useState(true);
   const [receipts, setReceipts] = useState<Receipt[]>([]);
   const [total, setTotal] = useState<number>(0);
+  const [userCost, setUserCost] = useState<number>(0);
+
   const [currentMemberId, setCurrentMemberId] = useState<string | null>(null);
   const [showJoinDialog, setShowJoinDialog] = useState(false);
 
-  const loadReceipts = useCallback(async () => {
+  const loadReceipts = useCallback(async (memberId: string | null) => {
     try {
       const data = await graphql<{ receipts: Receipt[] }>(RECEIPTS_QUERY);
       const loadedReceipts = data?.receipts ?? [];
       setReceipts(loadedReceipts);
       setError(null);
 
-      // If receipt already has items on load, clear scanning state
       const receipt = loadedReceipts.find((r) => r.id === sessionIdString);
       const total = receipt?.items.reduce((sum, item) => sum + (item.cost ?? 0), 0) ?? 0;
       setTotal(total);
-      setTotal(total);
+      console.log(receipt) 
+      const userCost = receipt?.items.reduce((sum, item) => {
+        const claims = item.claimedBy ? [item.claimedBy] : [];
+        console.log("claims: ", claims)
+        const userClaimed = claims.some((c) => c.id === memberId);
+        console.log("userclaims: ", userClaimed, memberId);
+        if (!userClaimed) return sum;
+        return sum + (item.cost ?? 0) / claims.length;
+      }, 0) ?? 0;
+      console.log("this is the userCost: ", userCost);
+      setUserCost(userCost);
+
       markIdleIfHasItems(receipt != null && receipt.items.length > 0);
     } catch (e) {
       setError(String(e));
@@ -49,7 +61,7 @@ export default function Session() {
 
   const { scanStatus, handleScanMessage, markIdleIfHasItems } = useReceiptScan({
     sessionId: sessionIdString,
-    onCompleted: () => loadReceipts(),
+    onCompleted: () => loadReceipts(currentMemberId),
     onFailed: (msg) => setError(msg),
   });
 
@@ -79,7 +91,7 @@ export default function Session() {
     () => [
       {
         topic: `/topic/receipt-items/${sessionIdString}`,
-        callback: (body: string) => handleReceiptItemEvent(body, sessionIdString, setReceipts, setTotal),
+        callback: (body: string) => handleReceiptItemEvent(body, sessionIdString, setReceipts, setTotal, setUserCost, selectedReceipt?.tax),
       },
       {
         topic: `/topic/receipt-scans/${sessionIdString}`,
@@ -96,19 +108,23 @@ export default function Session() {
   useStompClient(subscriptions);
 
   useEffect(() => {
-    loadReceipts();
+    let memberId: string | null = null;
+
     const storedMember = localStorage.getItem(`member_${sessionIdString}`);
     if (storedMember) {
       try {
         const member = JSON.parse(storedMember);
         if (member?.id != null) {
-          setCurrentMemberId(String(member.id));
-          return;
+          memberId = String(member.id);
+          setCurrentMemberId(memberId);
         }
       } catch {}
     }
-    setShowJoinDialog(true);
-  }, [loadReceipts, sessionIdString]);
+
+    if (!memberId) setShowJoinDialog(true);
+
+    loadReceipts(memberId);
+  }, [sessionIdString]);
 
   const selectedReceipt = sessionIdString
     ? receipts.find((r) => r.id === sessionIdString)
@@ -164,6 +180,7 @@ export default function Session() {
               onUnclaimItem={handleUnclaimItem}
               currentMemberId={currentMemberId}
               totalCost= {total}
+              userCost=  {userCost}
               scanStatus={scanStatus}
             />
           )}
@@ -183,7 +200,7 @@ export default function Session() {
         onJoined={(member) => {
           setCurrentMemberId(String(member.id));
           setShowJoinDialog(false);
-          loadReceipts();
+          loadReceipts(currentMemberId);
         }}
       />
     </div>

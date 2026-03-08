@@ -17,6 +17,7 @@ type ReceiptItemsSectionProps = {
   onUnclaimItem: (itemId: string) => Promise<void> | void;
   currentMemberId: string | null;
   totalCost: number;
+  userCost: number;
   scanStatus?: ScanStatus;
 };
 
@@ -29,10 +30,12 @@ export function ReceiptItemsSection({
   onUnclaimItem,
   currentMemberId,
   totalCost,
+  userCost,
   scanStatus = "idle",
 }: ReceiptItemsSectionProps) {
   const isScanning = scanStatus === "scanning";
-
+  const userTax = Math.round(((receipt.tax) * (userCost / (totalCost|| 1))) * 100) / 100
+  const userTip = receipt.tip / (receipt.groupMembers?.length ?? 1)
   return (
     <>
       {!isScanning && (
@@ -68,20 +71,53 @@ export function ReceiptItemsSection({
             </ul>
           )}
         </CardContent>
-        <section className="flex flex-col items-end px-6 pb-6 space-y-1 text-sm">
-          <div className="flex justify-between w-40 text-muted-foreground">
-            <span>Tax:</span>
-            <span>{receipt.tax}</span>
-          </div>
-          <div className="flex justify-between w-40 text-muted-foreground">
-            <span>Tip:</span>
-            <span>{receipt.tip}</span>
-          </div>
-          <div className="flex justify-between w-40 pt-2 text-base font-bold border-t ">
-            <span>Total:</span>
-            <span>{totalCost + receipt.tip + receipt.tax}</span>
-          </div>
-        </section>
+          <section className="flex flex-row items-end justify-end px-6 pb-6 space-x-6 text-sm">
+
+            <section className="flex flex-col items-end">
+              <div className="flex justify-between w-40 text-muted-foreground">
+                <span>Tax:</span>
+                <span>{(receipt.tax).toFixed(2)}</span>
+              </div>
+              <div className="flex justify-between w-40 text-muted-foreground">
+                <span>Tip:</span>
+                <span>{(receipt.tip).toFixed(2)}</span>
+              </div>
+              <div className="flex justify-between w-40 text-muted-foreground">
+                <span>Cost:</span>
+                <span>{totalCost.toFixed(2)}</span>
+              </div>
+              <div className="w-40 pt-2 text-base font-bold border-t">
+                <section className="flex justify-between">
+                  <span>Total:</span>
+                  <span>{(totalCost + receipt.tip + receipt.tax).toFixed(2)}</span>
+                </section>
+              </div>
+            </section>
+
+            <section className="flex flex-col items-end">
+              <div className="flex justify-between w-40 text-muted-foreground">
+                <span>Your Tax:</span>
+                <span >${(userTax.toFixed(2))}</span>
+              </div>
+              <div className="flex justify-between w-40 text-muted-foreground">
+
+                <span>Your tip:</span>
+                <span >${userTip.toFixed(2)}</span>
+              </div>
+             <div className="flex justify-between w-40 text-muted-foreground">
+
+                <span>Your Cost:</span>
+                <span >${userCost.toFixed(2)}</span>
+              </div>
+              <div className="w-40 pt-2 text-base font-bold border-t">
+                <section className="flex justify-between">
+                  <span>Your Owe:</span> 
+                  <span style={{ backgroundColor: "#ace19f", color: "#000" }}>${(userCost+userTax+userTip).toFixed(2)}</span>
+                </section>
+              </div>
+            </section>
+
+          </section>
       </Card>
     </>
   );

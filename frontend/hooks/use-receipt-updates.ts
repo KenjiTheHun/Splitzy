@@ -14,6 +14,8 @@ export function handleReceiptItemEvent(
   sessionId: string,
   setReceipts: React.Dispatch<React.SetStateAction<Receipt[]>>,
   setTotal: React.Dispatch<React.SetStateAction<number>>,
+  setUserCost: React.Dispatch<React.SetStateAction<number>>,
+  tax: number | undefined
 ) {
   const event: ItemEvent = JSON.parse(body);
 
@@ -80,6 +82,15 @@ export function handleReceiptItemEvent(
     const updatedReceipt = next.find((r) => String(r.id) === sessionId);
     const newTotal = updatedReceipt?.items.reduce((sum, item) => sum + (item.cost ?? 0), 0) ?? 0;
     setTotal(newTotal);
+    const newUserCost = updatedReceipt?.items.reduce((sum, item) => {
+      const claims = item.claimedBy ? [item.claimedBy] : [];
+      const userClaimed = claims.some((c) => c.id === event.memberId);
+      console.log("component: ", userClaimed);
+      console.log("component cliaims: ", claims);
+      if (!userClaimed) return sum;
+      return sum + (item.cost ?? 0) / claims.length;
+    }, 0) ?? 0;
+    setUserCost(newUserCost);
 
     return next;
   });
