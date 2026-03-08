@@ -17,6 +17,7 @@ export type Receipt = {
   total: number;
   tax: number;
   tip: number;
+  groupLeader?: GroupMember | null;
   groupMembers?: GroupMember[];
   items: ReceiptItem[];
 };

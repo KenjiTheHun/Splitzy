@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import EndSessionButton from "@/components/molecules/end-session-button";
 import { graphql } from "@/lib/graphql";
 import { RECEIPTS_QUERY } from "@/lib/constants";
@@ -17,6 +17,7 @@ import { JoinSessionDialog } from "@/components/molecules/join-session-dialog";
 
 export default function Session() {
   const params = useParams();
+  const router = useRouter();
   const sessionId = params?.sessionId;
   const sessionIdString = Array.isArray(sessionId) ? sessionId[0] : sessionId ?? "";
 
@@ -101,8 +102,12 @@ export default function Session() {
         topic: `/topic/members/${sessionIdString}`,
         callback: handleMemberJoined,
       },
+      {
+        topic: `/topic/session-ended/${sessionIdString}`,
+        callback: () => router.push("/"),
+      },
     ],
-    [sessionIdString, handleScanMessage, handleMemberJoined],
+    [sessionIdString, handleScanMessage, handleMemberJoined, router],
   );
 
   useStompClient(subscriptions);
@@ -130,6 +135,11 @@ export default function Session() {
     ? receipts.find((r) => r.id === sessionIdString)
     : receipts[0];
 
+  const isCreator =
+    !!currentMemberId &&
+    !!selectedReceipt?.groupLeader &&
+    String(selectedReceipt.groupLeader.id) === currentMemberId;
+
   if (loading) {
     return (
       <div className="w-full max-w-2xl mx-auto p-6 text-center">
@@ -154,7 +164,7 @@ export default function Session() {
           <Button variant="outline" size="sm" onClick={() => setShowJoinDialog(true)}>
             Switch User
           </Button>
-          <EndSessionButton sessionId={sessionIdString} />
+          {isCreator && <EndSessionButton sessionId={sessionIdString} />}
         </div>
       </div>
 
@@ -181,6 +191,7 @@ export default function Session() {
               currentMemberId={currentMemberId}
               totalCost= {total}
               userCost=  {userCost}
+              isCreator={isCreator}
               scanStatus={scanStatus}
             />
           )}

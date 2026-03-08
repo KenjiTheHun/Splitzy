@@ -18,6 +18,7 @@ type ReceiptItemsSectionProps = {
   currentMemberId: string | null;
   totalCost: number;
   userCost: number;
+  isCreator: boolean;
   scanStatus?: ScanStatus;
 };
 
@@ -31,6 +32,7 @@ export function ReceiptItemsSection({
   currentMemberId,
   totalCost,
   userCost,
+  isCreator,
   scanStatus = "idle",
 }: ReceiptItemsSectionProps) {
   const isScanning = scanStatus === "scanning";
@@ -38,7 +40,7 @@ export function ReceiptItemsSection({
   const userTip = receipt.tip / (receipt.groupMembers?.length ?? 1)
   return (
     <>
-      {!isScanning && (
+      {!isScanning && isCreator && (
         <AddReceiptItemForm
           onAddItem={(input) => onAddItem({ receiptId: receipt.id, ...input })}
         />
@@ -66,6 +68,7 @@ export function ReceiptItemsSection({
                   onClaim={onClaimItem}
                   onUnclaim={onUnclaimItem}
                   currentMemberId={currentMemberId}
+                  isCreator={isCreator}
                 />
               ))}
             </ul>

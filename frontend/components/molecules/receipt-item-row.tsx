@@ -13,6 +13,7 @@ type ReceiptItemRowProps = {
   onClaim: (itemId: string) => Promise<void> | void;
   onUnclaim: (itemId: string) => Promise<void> | void;
   currentMemberId: string | null;
+  isCreator: boolean;
 };
 
 export function ReceiptItemRow({
@@ -22,6 +23,7 @@ export function ReceiptItemRow({
   onClaim,
   onUnclaim,
   currentMemberId,
+  isCreator,
 }: ReceiptItemRowProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [editFood, setEditFood] = useState(item.food);
@@ -115,46 +117,53 @@ export function ReceiptItemRow({
   }
 
   return (
-    <li className="flex gap-2 items-center flex-wrap rounded-xl border-2 border-mochi-taro/40 bg-white/60 p-3 transition-colors hover:bg-mochi-taro/10">
-      <span className="flex-1 min-w-[100px] font-semibold">
-        {item.food} <span className="text-muted-foreground font-normal text-sm">${item.cost}</span>
-        {item.claimedBy && (
-          <span className="ml-2 text-xs text-mochi-taro font-semibold">
-            Claimed by {item.claimedBy.name}
-          </span>
-        )}
-      </span>
-      {!item.claimedBy && (
-        <ClaimReceiptItemButton
-          onClaim={claim}
-          disabled={!currentMemberId}
-          claiming={claiming}
-        />
-      )}
-      {claimedByCurrentMember && (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={unclaiming}
-          onClick={() => {
-            void unclaim();
-          }}
-        >
-          {unclaiming ? "Unclaiming..." : "Unclaim"}
-        </Button>
-      )}
-      <Button type="button" variant="outline" size="sm" onClick={startEdit}>
-        Edit
-      </Button>
-      <Button
-        type="button"
-        variant="destructive"
-        size="sm"
-        onClick={() => onDelete(item.id)}
-      >
-        Delete
-      </Button>
-    </li>
-  );
+		<li className="flex gap-2 items-center flex-wrap rounded-xl border-2 border-mochi-taro/40 bg-white/60 p-3 transition-colors hover:bg-mochi-taro/10">
+			<span className="flex-1 min-w-[100px] font-semibold">
+				{item.food}{" "}
+				<span className="text-muted-foreground font-normal text-sm">
+					${item.cost}
+				</span>
+				{item.claimedBy && (
+					<span className="ml-2 text-xs text-mochi-taro font-semibold">
+						Claimed by {item.claimedBy.name}
+					</span>
+				)}
+			</span>
+			{!item.claimedBy && (
+				<ClaimReceiptItemButton
+					onClaim={claim}
+					disabled={!currentMemberId}
+					claiming={claiming}
+				/>
+			)}
+			{claimedByCurrentMember && (
+				<Button
+					type="button"
+					variant="outline"
+					size="sm"
+					disabled={unclaiming}
+					onClick={() => {
+						void unclaim();
+					}}
+				>
+					{unclaiming ? "Unclaiming..." : "Unclaim"}
+				</Button>
+			)}
+			{isCreator && (
+				<>
+					<Button type="button" variant="outline" size="sm" onClick={startEdit}>
+						Edit
+					</Button>
+					<Button
+						type="button"
+						variant="destructive"
+						size="sm"
+						onClick={() => onDelete(item.id)}
+					>
+						Delete
+					</Button>
+				</>
+			)}
+		</li>
+	);
 }
