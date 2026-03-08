@@ -7,11 +7,13 @@ import { graphql } from "@/lib/graphql";
 import { RECEIPTS_QUERY } from "@/lib/constants";
 import type { Receipt } from "@/types/receipt";
 import { ReceiptItemsSection } from "@/components/organisms/receipt-items-section";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/atoms/card";
+import { GroupMembersCard } from "@/components/organisms/group-members-card";
+import { Button } from "@/components/atoms/button";
 import { useStompClient } from "@/hooks/use-stomp-client";
-import { handleReceiptMessage } from "@/hooks/use-receipt-updates";
+import { handleReceiptItemEvent } from "@/hooks/use-receipt-updates";
 import { useReceiptScan } from "@/hooks/use-receipt-scan";
 import { useReceiptItems } from "@/hooks/use-receipt-items";
+import { JoinSessionDialog } from "@/components/molecules/join-session-dialog";
 
 export default function Session() {
   const params = useParams();
@@ -22,6 +24,7 @@ export default function Session() {
   const [loading, setLoading] = useState(true);
   const [receipts, setReceipts] = useState<Receipt[]>([]);
   const [currentMemberId, setCurrentMemberId] = useState<string | null>(null);
+  const [showJoinDialog, setShowJoinDialog] = useState(false);
 
   const loadReceipts = useCallback(async () => {
     try {
@@ -49,18 +52,41 @@ export default function Session() {
   const { handleAddItem, handleUpdateItem, handleDeleteItem, handleClaimItem, handleUnclaimItem } =
     useReceiptItems(setReceipts, setError, currentMemberId);
 
+  const handleMemberJoined = useCallback((body: string) => {
+    const parts = body.split("::");
+    const memberId = parts[0];
+    const memberName = parts[1];
+    if (!memberId || !memberName) return;
+
+    setReceipts((prev) =>
+      prev.map((r) => {
+        if (String(r.id) !== sessionIdString) return r;
+        // Skip if member already in list
+        if (r.groupMembers?.some((m) => String(m.id) === memberId)) return r;
+        return {
+          ...r,
+          groupMembers: [...(r.groupMembers ?? []), { id: memberId, name: memberName }],
+        };
+      }),
+    );
+  }, [sessionIdString]);
+
   const subscriptions = useMemo(
     () => [
       {
-        topic: "/topic/app",
-        callback: (body: string) => handleReceiptMessage(body, setReceipts),
+        topic: `/topic/receipt-items/${sessionIdString}`,
+        callback: (body: string) => handleReceiptItemEvent(body, sessionIdString, setReceipts),
       },
       {
         topic: `/topic/receipt-scans/${sessionIdString}`,
         callback: handleScanMessage,
       },
+      {
+        topic: `/topic/members/${sessionIdString}`,
+        callback: handleMemberJoined,
+      },
     ],
-    [sessionIdString, handleScanMessage],
+    [sessionIdString, handleScanMessage, handleMemberJoined],
   );
 
   useStompClient(subscriptions);
@@ -73,9 +99,11 @@ export default function Session() {
         const member = JSON.parse(storedMember);
         if (member?.id != null) {
           setCurrentMemberId(String(member.id));
+          return;
         }
       } catch {}
     }
+    setShowJoinDialog(true);
   }, [loadReceipts, sessionIdString]);
 
   const selectedReceipt = sessionIdString
@@ -102,7 +130,12 @@ export default function Session() {
     <div className="w-full max-w-6xl mx-auto p-6 space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">Session {sessionIdString}</h1>
-        <EndSessionButton sessionId={sessionIdString} />
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={() => setShowJoinDialog(true)}>
+            Switch User
+          </Button>
+          <EndSessionButton sessionId={sessionIdString} />
+        </div>
       </div>
 
       {scanStatus === "failed" && (
@@ -132,32 +165,22 @@ export default function Session() {
         </section>
 
         <aside>
-          <Card className="bg-mochi-taro/20 border-mochi-taro/50 sticky top-6">
-            <CardHeader>
-              <CardTitle className="text-purple-700">Group Members</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {!selectedReceipt || (selectedReceipt.groupMembers?.length ?? 0) === 0 ? (
-                <p className="text-sm text-muted-foreground">No members have joined this receipt yet.</p>
-              ) : (
-                <ul className="space-y-2">
-                  {selectedReceipt.groupMembers!.map((member) => (
-                    <li
-                      key={member.id}
-                      className="rounded-lg border border-mochi-taro/40 bg-white/70 px-3 py-2 text-sm font-medium"
-                    >
-                      {member.name}
-                      {String(member.id) === currentMemberId && (
-                        <span className="ml-1 text-mochi-taro font-semibold">(me)</span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </CardContent>
-          </Card>
+          <GroupMembersCard
+            members={selectedReceipt?.groupMembers ?? []}
+            currentMemberId={currentMemberId}
+          />
         </aside>
       </div>
+
+      <JoinSessionDialog
+        receiptId={sessionIdString}
+        open={showJoinDialog}
+        onJoined={(member) => {
+          setCurrentMemberId(String(member.id));
+          setShowJoinDialog(false);
+          loadReceipts();
+        }}
+      />
     </div>
   );
 }

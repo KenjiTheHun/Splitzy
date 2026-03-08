@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { graphql } from "@/lib/graphql";
 import { JOIN_SESSION } from "@/lib/constants";
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/atoms/button";
 import {
   Dialog,
@@ -12,11 +11,16 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/atoms/dialog";
 import { Input } from "@/components/atoms/input";
 import { Checkbox } from "@/components/atoms/checkbox";
 import { Label } from "@/components/atoms/label";
+
+type JoinSessionDialogProps = {
+  receiptId: string;
+  open: boolean;
+  onJoined: (member: { id: string; name: string }) => void;
+};
 
 type JoinSessionResponse = {
   joinSession: {
@@ -27,9 +31,7 @@ type JoinSessionResponse = {
   };
 };
 
-export default function JoinSessionButton({ receiptId }: { receiptId: string }) {
-  const router = useRouter();
-  const [open, setOpen] = useState(false);
+export function JoinSessionDialog({ receiptId, open, onJoined }: JoinSessionDialogProps) {
   const [name, setName] = useState("");
   const [isVegan, setIsVegan] = useState(false);
   const [isVegetarian, setIsVegetarian] = useState(false);
@@ -54,10 +56,8 @@ export default function JoinSessionButton({ receiptId }: { receiptId: string }) 
       })) as JoinSessionResponse;
 
       if (result?.joinSession) {
-        // Store member info in localStorage to identify current user
         localStorage.setItem(`member_${receiptId}`, JSON.stringify(result.joinSession));
-        setOpen(false);
-        router.push(`/session/${receiptId}`);
+        onJoined(result.joinSession);
       }
     } catch (e) {
       setError(String(e));
@@ -67,13 +67,8 @@ export default function JoinSessionButton({ receiptId }: { receiptId: string }) 
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="outline" size="sm">
-          Join session
-        </Button>
-      </DialogTrigger>
-      <DialogContent>
+    <Dialog open={open}>
+      <DialogContent onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>Join Receipt Session</DialogTitle>
           <DialogDescription>
@@ -89,6 +84,9 @@ export default function JoinSessionButton({ receiptId }: { receiptId: string }) 
               onChange={(e) => setName(e.target.value)}
               placeholder="Enter your name"
               disabled={loading}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") handleJoin();
+              }}
             />
           </div>
           <div className="flex items-center space-x-2">

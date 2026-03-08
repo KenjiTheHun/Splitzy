@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/atoms/button";
 import type { Receipt } from "@/types/receipt";
-import JoinSessionButton from "@/components/molecules/join-session-button";
+import Link from "next/link";
 
 type ReceiptListItemProps = {
   receipt: Receipt;
@@ -17,12 +17,12 @@ export function ReceiptListItem({
 
   return (
     <li className="flex gap-2 items-center flex-wrap rounded-xl border-2 border-mochi-melon/40 bg-white/60 p-3 transition-colors hover:bg-mochi-melon/10">
-      <span className="flex-1 min-w-[120px] font-semibold">
+      <Link href={`/session/${receipt.id}`} className="flex-1 min-w-[120px] font-semibold hover:underline">
         {receipt.name}{" "}
         <span className="text-muted-foreground font-normal text-sm">
           ${computedSubtotal.toFixed(2)} + ${receipt.tax} tax + ${receipt.tip} tip
         </span>
-      </span>
+      </Link>
       <Button
         type="button"
         variant="destructive"
@@ -31,7 +31,6 @@ export function ReceiptListItem({
       >
         Delete
       </Button>
-      <JoinSessionButton receiptId={receipt.id} />
     </li>
   );
 }
