@@ -67,6 +67,8 @@ public class ReceiptService {
         if (!receiptRepository.existsById(id)) {
             return false;
         }
+        // Broadcast before deleting so subscribers still exist
+        socket.convertAndSend("/topic/session-ended/" + id, "SESSION_ENDED");
         // Delete claims first so cascade from receipt → groupMembers/items doesn't leave Claim.groupMember null
         claimRepository.deleteByReceiptItem_Receipt_Id(id);
         receiptRepository.deleteById(id);
