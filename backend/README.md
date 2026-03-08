@@ -1,6 +1,16 @@
 # Bill Splitter Backend
 
-Spring Boot API with PostgreSQL.
+Spring Boot API with PostgreSQL and Redis.
+
+## Environment Setup
+
+The backend requires an Anthropic API key for receipt scanning with Claude. Create a `.env` file in the **project root** (not inside `backend/` or `frontend/`):
+
+```bash
+ANTHROPIC_API_KEY=sk-ant-...
+```
+
+Docker Compose automatically reads this file and passes the key to the backend container.
 
 ## Run everything with Docker
 
@@ -10,10 +20,11 @@ From the **project root**:
 docker compose up -d
 ```
 
-This starts PostgreSQL and the backend (Java 17 runtime is inside the backend container).  
-API: **http://localhost:8080**. Tables are created on first run.
+This starts PostgreSQL, Redis, and the backend (Java 17 runtime is inside the backend container).
+- API: **http://localhost:8080**
+- Redis is used as a job queue for async receipt scanning. The backend worker polls Redis for scan jobs, processes them with Claude, and broadcasts results over WebSocket.
 
-Rebuild after code changes: `docker compose up -d --build`
+Tables are created on first run. Rebuild after code changes: `docker compose up -d --build`
 
 ## Verify the database (Docker)
 
@@ -39,11 +50,13 @@ From the **project root** (with containers running):
 
 ## Without Docker
 
-If you use a local PostgreSQL instance:
+If you use local PostgreSQL and Redis instances:
 
 1. Create the database: `createdb bill_splitter`
-2. Override credentials via env or a local config file:
+2. Start Redis: `redis-server`
+3. Set your Anthropic API key and override credentials via env:
    ```bash
+   export ANTHROPIC_API_KEY=sk-ant-...
    export SPRING_DATASOURCE_USERNAME=your_user
    export SPRING_DATASOURCE_PASSWORD=your_password
    ./mvnw spring-boot:run
