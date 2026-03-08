@@ -8,6 +8,8 @@ import com.bills.bill_splitter.data.ReceiptItemRepository;
 import com.bills.bill_splitter.data.ReceiptRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
+
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -19,11 +21,14 @@ public class ReceiptService {
     private final ReceiptRepository receiptRepository;
     private final ReceiptItemRepository receiptItemRepository;
     private final GroupMemberRepository groupMemberRepository;
+    private final SimpMessagingTemplate socket;
 
-    public ReceiptService(ReceiptRepository receiptRepository, ReceiptItemRepository receiptItemRepository, GroupMemberRepository groupMemberRepository) {
+
+    public ReceiptService(ReceiptRepository receiptRepository, ReceiptItemRepository receiptItemRepository, GroupMemberRepository groupMemberRepository, SimpMessagingTemplate socket) {
         this.receiptRepository = receiptRepository;
         this.receiptItemRepository = receiptItemRepository;
         this.groupMemberRepository = groupMemberRepository;
+        this.socket = socket;
     }
 
     @Transactional(readOnly = true)
@@ -73,6 +78,8 @@ public class ReceiptService {
         ReceiptItem item = new ReceiptItem(receipt, food, cost);
         ReceiptItem savedItem = receiptItemRepository.save(item);
         recalculateTotal(receiptId);
+        sendThroughSocket(receiptId.toString(),savedItem.getId().toString(), food, cost, "false");
+
         return savedItem;
     }
 
@@ -84,8 +91,10 @@ public class ReceiptService {
                     if (cost != null) item.setCost(cost);
                     ReceiptItem savedItem = receiptItemRepository.save(item);
                     recalculateTotal(savedItem.getReceiptId());
+                    sendThroughSocket(savedItem.getReceiptId().toString(), savedItem.getId().toString(), food, cost, "false");
                     return savedItem;
-                });
+                  }
+                );
     }
 
     @Transactional
@@ -96,6 +105,8 @@ public class ReceiptService {
         }
 
         Long receiptId = existingItem.get().getReceiptId();
+        sendThroughSocket(receiptId.toString(), id.toString(), "name", existingItem.get().getCost(), "true");
+
         receiptItemRepository.deleteById(id);
         recalculateTotal(receiptId);
         return true;
@@ -119,4 +130,10 @@ public class ReceiptService {
     //   //check if there is currenlty a sesion and if not then we do something
       
     // }
+
+    private void sendThroughSocket(String receiptId, String receiptItemId, String food, BigDecimal cost, String delete){
+        String destination = "/topic/app";
+        String payload = receiptId + "::" + food + "::" + cost.toString() + "::" + receiptItemId + "::" + delete;
+        socket.convertAndSend(destination, payload);
+    }
 }
