@@ -4,6 +4,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import type { Receipt } from "@/types/receipt";
 import { AddReceiptItemForm } from "@/components/molecules/add-receipt-item-form";
 import { ReceiptItemRow } from "@/components/molecules/receipt-item-row";
+import { ReceiptItemSkeletonList } from "@/components/molecules/receipt-item-skeleton";
+
+export type ScanStatus = "idle" | "scanning" | "completed" | "failed";
 
 type ReceiptItemsSectionProps = {
   receipt: Receipt;
@@ -13,6 +16,7 @@ type ReceiptItemsSectionProps = {
   onClaimItem: (itemId: string) => Promise<void> | void;
   onUnclaimItem: (itemId: string) => Promise<void> | void;
   currentMemberId: string | null;
+  scanStatus?: ScanStatus;
 };
 
 export function ReceiptItemsSection({
@@ -23,33 +27,44 @@ export function ReceiptItemsSection({
   onClaimItem,
   onUnclaimItem,
   currentMemberId,
+  scanStatus = "idle",
 }: ReceiptItemsSectionProps) {
+  const isScanning = scanStatus === "scanning";
+
   return (
     <>
-      <AddReceiptItemForm
-        onAddItem={(input) => onAddItem({ receiptId: receipt.id, ...input })}
-      />
+      {!isScanning && (
+        <AddReceiptItemForm
+          onAddItem={(input) => onAddItem({ receiptId: receipt.id, ...input })}
+        />
+      )}
       <Card className="mt-4 bg-mochi-taro/20 border-mochi-taro/50">
         <CardHeader>
           <CardTitle className="text-purple-700">Items for &quot;{receipt.name}&quot;</CardTitle>
           <CardDescription>
-            Add line items (food + cost) or edit/remove existing ones.
+            {isScanning
+              ? "Scanning your receipt... items will appear shortly."
+              : "Add line items (food + cost) or edit/remove existing ones."}
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <ul className="space-y-2">
-            {receipt.items.map((item) => (
-              <ReceiptItemRow
-                key={item.id}
-                item={item}
-                onUpdate={onUpdateItem}
-                onDelete={onDeleteItem}
-                onClaim={onClaimItem}
-                onUnclaim={onUnclaimItem}
-                currentMemberId={currentMemberId}
-              />
-            ))}
-          </ul>
+          {isScanning ? (
+            <ReceiptItemSkeletonList />
+          ) : (
+            <ul className="space-y-2">
+              {receipt.items.map((item) => (
+                <ReceiptItemRow
+                  key={item.id}
+                  item={item}
+                  onUpdate={onUpdateItem}
+                  onDelete={onDeleteItem}
+                  onClaim={onClaimItem}
+                  onUnclaim={onUnclaimItem}
+                  currentMemberId={currentMemberId}
+                />
+              ))}
+            </ul>
+          )}
         </CardContent>
       </Card>
     </>

@@ -1,197 +1,86 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useParams, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useParams } from "next/navigation";
 import EndSessionButton from "@/components/molecules/end-session-button";
-import { Client } from "@stomp/stompjs";
 import { graphql } from "@/lib/graphql";
-import {
-  RECEIPTS_QUERY,
-  ADD_RECEIPT_ITEM,
-  UPDATE_RECEIPT_ITEM,
-  DELETE_RECEIPT_ITEM,
-  CLAIM_RECEIPT_ITEM,
-  UNCLAIM_RECEIPT_ITEM,
-} from "@/lib/constants";
-import type { Receipt, ReceiptItem } from "@/types/receipt";
+import { RECEIPTS_QUERY } from "@/lib/constants";
+import type { Receipt } from "@/types/receipt";
 import { ReceiptItemsSection } from "@/components/organisms/receipt-items-section";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/atoms/card";
+import { useStompClient } from "@/hooks/use-stomp-client";
+import { handleReceiptMessage } from "@/hooks/use-receipt-updates";
+import { useReceiptScan } from "@/hooks/use-receipt-scan";
+import { useReceiptItems } from "@/hooks/use-receipt-items";
 
 export default function Session() {
   const params = useParams();
-  const searchParams = useSearchParams();
   const sessionId = params?.sessionId;
   const sessionIdString = Array.isArray(sessionId) ? sessionId[0] : sessionId ?? "";
-  const receiptId = searchParams.get("receiptId");
 
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [receipts, setReceipts] = useState<Receipt[]>([]);
   const [currentMemberId, setCurrentMemberId] = useState<string | null>(null);
 
+  const loadReceipts = useCallback(async () => {
+    try {
+      const data = await graphql<{ receipts: Receipt[] }>(RECEIPTS_QUERY);
+      const loadedReceipts = data?.receipts ?? [];
+      setReceipts(loadedReceipts);
+      setError(null);
 
-  useEffect(()=>{
-      const client = new Client({
-    brokerURL: "ws://localhost:8080/ws",
-    debug: (str) => console.log(str),
-    onConnect: () => {
-      console.log("Connected!");
-      client.subscribe("/topic/app", (msg) => {
-        console.log("Received:", msg.body);
-        const parts = msg.body.split("::");
-        const action = parts[4];
+      // If receipt already has items on load, clear scanning state
+      const receipt = loadedReceipts.find((r) => r.id === sessionIdString);
+      markIdleIfHasItems(receipt != null && receipt.items.length > 0);
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setLoading(false);
+    }
+  }, [sessionIdString]);
 
-        if (action === "claim" || action === "unclaim") {
-          const socketReceiptId = parts[0];
-          const itemId = parts[3];
-          const userInfo = parts[5] ?? "";
-          const [userId, userName = ""] = userInfo.split("|", 2);
+  const { scanStatus, handleScanMessage, markIdleIfHasItems } = useReceiptScan({
+    sessionId: sessionIdString,
+    onCompleted: () => loadReceipts(),
+    onFailed: (msg) => setError(msg),
+  });
 
-          setReceipts((prev) =>
-            prev.map((r) => {
-              if (String(r.id) !== String(socketReceiptId)) return r;
+  const { handleAddItem, handleUpdateItem, handleDeleteItem, handleClaimItem, handleUnclaimItem } =
+    useReceiptItems(setReceipts, setError, currentMemberId);
 
-              return {
-                ...r,
-                items: r.items.map((i) => {
-                  if (String(i.id) !== String(itemId)) return i;
+  const subscriptions = useMemo(
+    () => [
+      {
+        topic: "/topic/app",
+        callback: (body: string) => handleReceiptMessage(body, setReceipts),
+      },
+      {
+        topic: `/topic/receipt-scans/${sessionIdString}`,
+        callback: handleScanMessage,
+      },
+    ],
+    [sessionIdString, handleScanMessage],
+  );
 
-                  if (action === "claim") {
-                    return {
-                      ...i,
-                      claimedBy: userId ? { id: userId, name: userName } : null,
-                    };
-                  }
-
-                  return {
-                    ...i,
-                    claimedBy: null,
-                  };
-                }),
-              };
-            }),
-          );
-          return;
-        }
-      });
-    },
-
-      });
-    client.activate();
-    return () => {
-      if (client.active) {
-        client.deactivate();
-      }
-    };
-  }, [])
-
-  const loadReceipts = async () => {
-      try {
-          const data = await graphql<{ receipts: Receipt[] }>(RECEIPTS_QUERY);
-          setReceipts(data?.receipts ?? []);
-          setError(null);
-      } catch (e) {
-          setError(String(e));
-        } finally {
-          setLoading(false);
-      }
-  };
+  useStompClient(subscriptions);
 
   useEffect(() => {
-      loadReceipts();
-      // Load current member ID from localStorage
-      const storedMember = localStorage.getItem(`member_${sessionIdString}`);
-      if (storedMember) {
-        try {
-          const member = JSON.parse(storedMember);
-          if (member?.id != null) {
-            setCurrentMemberId(String(member.id));
-          }
-        } catch {}
-      }
-  }, []);
+    loadReceipts();
+    const storedMember = localStorage.getItem(`member_${sessionIdString}`);
+    if (storedMember) {
+      try {
+        const member = JSON.parse(storedMember);
+        if (member?.id != null) {
+          setCurrentMemberId(String(member.id));
+        }
+      } catch {}
+    }
+  }, [loadReceipts, sessionIdString]);
 
   const selectedReceipt = sessionIdString
     ? receipts.find((r) => r.id === sessionIdString)
     : receipts[0];
-
-
-  const handleAddItem = async (input: { receiptId: string; food: string; cost: number }) => {
-    try {
-      const data = await graphql<{ addReceiptItem: ReceiptItem }>(ADD_RECEIPT_ITEM, {
-        input,
-      });
-      // setReceipts((prev) =>
-      //   prev.map((r) =>
-      //     r.id === input.receiptId
-      //       ? { ...r, items: [...r.items, data.addReceiptItem] }
-      //       : r,
-      //   ),
-      // );
-    } catch (e) {
-      setError(String(e));
-    }
-  };
-
-  const handleUpdateItem = async (input: { id: string; food?: string; cost?: number }) => {
-    try {
-      const data = await graphql<{ updateReceiptItem: ReceiptItem }>(
-        UPDATE_RECEIPT_ITEM,
-        {
-          id: input.id,
-          input: { food: input.food, cost: input.cost },
-        },
-      );
-      // if (data.updateReceiptItem) {
-      //   setReceipts((prev) =>
-      //     prev.map((r) => ({
-      //       ...r,
-      //       items: r.items.map((i) =>
-      //         i.id === input.id ? data.updateReceiptItem! : i,
-      //       ),
-      //     })),
-      //   );
-      // }
-    } catch (e) {
-      setError(String(e));
-    }
-  };
-
-  const handleDeleteItem = async (id: string) => {
-    try {
-      await graphql(DELETE_RECEIPT_ITEM, { id });
-      setReceipts((prev) =>
-        prev.map((r) => ({
-          ...r,
-          items: r.items.filter((i) => i.id !== id),
-        })),
-      );
-    } catch (e) {
-      setError(String(e));
-    }
-  };
-
-  const handleClaimItem = async (itemId: string) => {
-    try {
-      await graphql(CLAIM_RECEIPT_ITEM, {
-        receiptItemId: itemId,
-        memberId: currentMemberId,
-      });
-    } catch (e) {
-      setError(String(e));
-    }
-  };
-
-  const handleUnclaimItem = async (itemId: string) => {
-    try {
-      await graphql(UNCLAIM_RECEIPT_ITEM, {
-        receiptItemId: itemId,
-        memberId: currentMemberId,
-      });
-    } catch (e) {
-      setError(String(e));
-    }
-  };
 
   if (loading) {
     return (
@@ -201,7 +90,7 @@ export default function Session() {
     );
   }
 
-  if (error) {
+  if (error && scanStatus !== "failed") {
     return (
       <div className="w-full max-w-2xl mx-auto p-6 text-center">
         <p className="text-lg font-bold text-destructive">Oops! {error}</p>
@@ -216,21 +105,28 @@ export default function Session() {
         <EndSessionButton sessionId={sessionIdString} />
       </div>
 
+      {scanStatus === "failed" && (
+        <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-sm text-destructive">
+          Receipt scanning failed. You can add items manually below.
+        </div>
+      )}
+
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <section>
-          {!selectedReceipt && (
+          {!selectedReceipt && scanStatus !== "scanning" && (
             <p className="text-muted-foreground">No receipt found for this session.</p>
           )}
 
-          {selectedReceipt && (
+          {(selectedReceipt || scanStatus === "scanning") && (
             <ReceiptItemsSection
-              receipt={selectedReceipt}
+              receipt={selectedReceipt ?? { id: sessionIdString, name: "Receipt", items: [], groupMembers: [], total: 0, tax: 0, tip: 0 }}
               onAddItem={handleAddItem}
               onUpdateItem={handleUpdateItem}
               onDeleteItem={handleDeleteItem}
               onClaimItem={handleClaimItem}
               onUnclaimItem={handleUnclaimItem}
               currentMemberId={currentMemberId}
+              scanStatus={scanStatus}
             />
           )}
         </section>

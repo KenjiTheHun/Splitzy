@@ -2,16 +2,19 @@
 
 import { graphql } from "@/lib/graphql";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   DELETE_RECEIPT,
   ADD_RECEIPT,
   RECEIPTS_QUERY,
+  JOIN_SESSION,
 } from "@/lib/constants";
 import type { Receipt } from "@/types/receipt";
 import { AddReceiptForm } from "@/components/molecules/add-receipt-form";
 import { ReceiptList } from "@/components/organisms/receipt-list";
 
 export default function Home() {
+  const router = useRouter();
   const [receipts, setReceipts] = useState<Receipt[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -41,15 +44,36 @@ export default function Home() {
       const data = await graphql<{ addReceipt: Receipt }>(ADD_RECEIPT, {
         input: receiptInput,
       });
-      setReceipts((prev) => [...prev, data.addReceipt]);
+      const newReceipt = data.addReceipt;
+      setReceipts((prev) => [...prev, newReceipt]);
+
+      // Auto-join the creator as group leader
+      const joinResult = await graphql<{
+        joinSession: { id: string; name: string; isVegan: boolean; isVegetarian: boolean };
+      }>(JOIN_SESSION, {
+        receiptId: newReceipt.id,
+        name: input.leaderName,
+        isVegan: false,
+        isVegetarian: false,
+      });
+
+      if (joinResult?.joinSession) {
+        localStorage.setItem(`member_${newReceipt.id}`, JSON.stringify(joinResult.joinSession));
+      }
 
       if (receiptFile) {
         const formData = new FormData();
         formData.append("file", receiptFile);
-        await fetch(`/api/receipts/${data.addReceipt.id}/scan`, {
+        await fetch(`/api/receipts/${newReceipt.id}/scan`, {
           method: "POST",
           body: formData,
         });
+
+        // Redirect to session with scanning indicator
+        router.push(`/session/${newReceipt.id}?scanning=true`);
+      } else {
+        // Redirect to session without scanning
+        router.push(`/session/${newReceipt.id}`);
       }
     } catch (e) {
       setError(String(e));

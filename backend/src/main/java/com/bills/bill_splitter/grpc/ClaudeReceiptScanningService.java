@@ -51,7 +51,8 @@ public class ClaudeReceiptScanningService extends ReceiptScanningServiceGrpc.Rec
                                             .text("Extract all items with their costs, the tax, and the tip from this receipt. "
                                                     + "Return ONLY valid JSON in this exact format, no other text:\n"
                                                     + "{\"items\": [{\"food\": \"Item name\", \"cost\": \"12.99\"}], \"tax\": \"1.50\", \"tip\": \"3.00\"}\n"
-                                                    + "If tax or tip is not visible, use \"0.00\". "
+                                                    + "For cost, tax, and tip use ONLY decimal numbers: digits and one decimal point (e.g. \"12.99\"). "
+                                                    + "No dollar signs, no commas, no spaces. If tax or tip is not visible, use \"0.00\". "
                                                     + "Use the exact price shown on the receipt for each item.")
                                             .build()))))
                             .build())
