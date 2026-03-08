@@ -67,6 +67,8 @@ public class ReceiptService {
         if (!receiptRepository.existsById(id)) {
             return false;
         }
+        // Delete claims first so cascade from receipt → groupMembers/items doesn't leave Claim.groupMember null
+        claimRepository.deleteByReceiptItem_Receipt_Id(id);
         receiptRepository.deleteById(id);
         return true;
     }
