@@ -41,19 +41,37 @@ export default function Session() {
           const itemName = parts[1];
           const cost =  Number(parts[2]);
           const itemId = parts[3]
+          const deletionState= parts[4]
+          if (deletionState === "false"){
+            setReceipts((prev) =>
+              prev.map((r) => {
+                if (r.id !== receiptId) return r;
 
-          setReceipts((prev) =>
-            prev.map((r) =>
-                r.id === receiptId
-                    ? {
-                        ...r,
-                        items: r.items.map((i) =>
-                            i.id === itemId ? { ...i, food: itemName, cost } : i
-                        ),
-                    }
-                    : r
-            )
+                const itemExists = r.items.some((i) => i.id === itemId);
+
+                return {
+                  ...r,
+                  items: itemExists
+                    ? r.items.map((i) =>
+                        i.id === itemId ? { ...i, food: itemName, cost } : i
+                      )
+                    : [...r.items, { id: itemId, receiptId, food: itemName, cost }],
+                };
+              })
+            );
+          }else{
+            setReceipts((prev) =>
+              prev.map((r) => {
+                  if (String(r.id) !== String(receiptId)) return r;
+
+                  return {
+                      ...r,
+                      items: r.items.filter((i) => String(i.id) !== String(itemId)),
+                  };
+              })
           );
+          }
+
         }
 
       });
@@ -82,7 +100,7 @@ export default function Session() {
 
   useEffect(() => {
       loadReceipts();
-  }, [receipts]);
+  }, []);
   
 
   
@@ -94,13 +112,13 @@ export default function Session() {
       const data = await graphql<{ addReceiptItem: ReceiptItem }>(ADD_RECEIPT_ITEM, {
         input,
       });
-      setReceipts((prev) =>
-        prev.map((r) =>
-          r.id === input.receiptId
-            ? { ...r, items: [...r.items, data.addReceiptItem] }
-            : r,
-        ),
-      );
+      // setReceipts((prev) =>
+      //   prev.map((r) =>
+      //     r.id === input.receiptId
+      //       ? { ...r, items: [...r.items, data.addReceiptItem] }
+      //       : r,
+      //   ),
+      // );
     } catch (e) {
       setError(String(e));
     }
@@ -115,16 +133,16 @@ export default function Session() {
           input: { food: input.food, cost: input.cost },
         },
       );
-      if (data.updateReceiptItem) {
-        setReceipts((prev) =>
-          prev.map((r) => ({
-            ...r,
-            items: r.items.map((i) =>
-              i.id === input.id ? data.updateReceiptItem! : i,
-            ),
-          })),
-        );
-      }
+      // if (data.updateReceiptItem) {
+      //   setReceipts((prev) =>
+      //     prev.map((r) => ({
+      //       ...r,
+      //       items: r.items.map((i) =>
+      //         i.id === input.id ? data.updateReceiptItem! : i,
+      //       ),
+      //     })),
+      //   );
+      // }
     } catch (e) {
       setError(String(e));
     }
