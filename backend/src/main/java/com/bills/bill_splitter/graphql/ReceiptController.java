@@ -49,9 +49,7 @@ public class ReceiptController {
     public Receipt addReceipt(@Argument AddReceiptInput input) {
         return receiptService.addReceipt(
                 input.name(),
-                toBigDecimal(input.total()),
-                toBigDecimal(input.tax()),
-                toBigDecimal(input.tip())
+                input.leaderName()
         );
     }
 

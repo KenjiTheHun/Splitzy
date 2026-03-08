@@ -1,9 +1,12 @@
-import { graphql } from "@/lib/graphql";
-import { END_SESSION } from "@/lib/constants";
-import { Button } from "@/components/atoms/button";
+"use client";
 
-type EndSessionResponse = {
-  endSession?: string;
+import { graphql } from "@/lib/graphql";
+import { DELETE_RECEIPT } from "@/lib/constants";
+import { Button } from "@/components/atoms/button";
+import { useRouter } from "next/navigation";
+
+type DeleteReceiptResponse = {
+  deleteReceipt: boolean;
 };
 
 export default function EndSessionButton({
@@ -11,11 +14,16 @@ export default function EndSessionButton({
 }: {
   sessionId: string;
 }) {
+  const router = useRouter();
+
   const onClick = async () => {
-    const result = (await graphql(END_SESSION, {
-      sessionId,
-    })) as EndSessionResponse;
-    console.log(result);
+    const result = (await graphql(DELETE_RECEIPT, {
+      id: sessionId,
+    })) as DeleteReceiptResponse;
+
+    if (result?.deleteReceipt) {
+      router.push("/");
+    }
   };
 
   return (

@@ -24,6 +24,7 @@ export const ADD_RECEIPT = `
       total
       tax
       tip
+      leaderName
       items { id food cost receiptId }
     }
   }
@@ -63,14 +64,14 @@ export const DELETE_RECEIPT_ITEM = `
   }
 `;
 
-export const JOIN_SESSION = `
-  mutation JoinSession($receiptId: ID!){
-    joinSession(receiptId: $receiptId)
-  }
-`
+// export const JOIN_SESSION = `
+//   mutation JoinSession($receiptId: ID!){
+//     joinSession(receiptId: $receiptId)
+//   }
+// `
 
-export const END_SESSION = `
-  mutation EndSession($sessionId: ID!){
-    endSession(sessionId: $sessionId)
-  }
-`
+// export const END_SESSION = `
+//   mutation EndSession($sessionId: ID!){
+//     endSession(receiptId: $receiptId)
+//   }
+// `

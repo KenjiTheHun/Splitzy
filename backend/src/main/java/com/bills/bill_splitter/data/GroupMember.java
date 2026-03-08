@@ -2,12 +2,11 @@ package com.bills.bill_splitter.data;
 
 import jakarta.persistence.*;
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
-@Table(
-    name = "group_members",
-    uniqueConstraints = @UniqueConstraint(columnNames = { "receipt_id", "name" })
-)
+@Table(name = "group_members", uniqueConstraints = @UniqueConstraint(columnNames = { "receipt_id", "name" }))
 public class GroupMember {
 
     @Id
@@ -18,6 +17,13 @@ public class GroupMember {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "receipt_id", nullable = false)
     private Receipt receipt;
+
+    @OneToMany(mappedBy = "groupLeader", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    private List<Receipt> receipts = new ArrayList<>();
+
+    // @OneToMany(mappedBy = "sessionOwner", fetch = FetchType.LAZY, cascade =
+    // CascadeType.ALL)
+    // private List<Session> sessions;
 
     @Column(name = "name", nullable = false)
     private String name;
@@ -34,12 +40,19 @@ public class GroupMember {
     public GroupMember() {
     }
 
-    public GroupMember(Receipt receipt, String name, BigDecimal cost, boolean isVegan, boolean isVegetarian) {
-        this.receipt = receipt;
+    public GroupMember(String name, BigDecimal cost, boolean isVegan, boolean isVegetarian) {
         this.name = name;
         this.cost = cost;
         this.isVegan = isVegan;
         this.isVegetarian = isVegetarian;
+    }
+
+    public GroupMember(Receipt receipt, String name) {
+        this.receipt = receipt;
+        this.name = name;
+        this.cost = null;
+        this.isVegan = false;
+        this.isVegetarian = false;
     }
 
     public Long getId() {
@@ -56,6 +69,14 @@ public class GroupMember {
 
     public void setReceipt(Receipt receipt) {
         this.receipt = receipt;
+    }
+
+    public List<Receipt> getReceipts() {
+        return receipts;
+    }
+
+    public void setReceipts(List<Receipt> receipts) {
+        this.receipts = receipts;
     }
 
     public String getName() {
