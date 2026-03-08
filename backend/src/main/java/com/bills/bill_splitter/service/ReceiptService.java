@@ -88,8 +88,7 @@ public class ReceiptService {
         ReceiptItem item = new ReceiptItem(receipt, food, cost);
         ReceiptItem savedItem = receiptItemRepository.save(item);
         recalculateTotal(receiptId);
-        sendThroughSocket(receiptId.toString(), savedItem.getId().toString(), food, cost, "false", "");
-
+        sendItemEvent(receiptId, "ADD", savedItem, null);
         return savedItem;
     }
 
@@ -101,10 +100,9 @@ public class ReceiptService {
                     if (cost != null) item.setCost(cost);
                     ReceiptItem savedItem = receiptItemRepository.save(item);
                     recalculateTotal(savedItem.getReceiptId());
-                    sendThroughSocket(savedItem.getReceiptId().toString(), savedItem.getId().toString(), food, cost, "false", "");
+                    sendItemEvent(savedItem.getReceiptId(), "UPDATE", savedItem, null);
                     return savedItem;
-                  }
-                );
+                });
     }
 
     @Transactional
@@ -114,9 +112,9 @@ public class ReceiptService {
             return false;
         }
 
-        Long receiptId = existingItem.get().getReceiptId();
-        sendThroughSocket(receiptId.toString(), id.toString(), "name", existingItem.get().getCost(), "true", "");
-
+        ReceiptItem item = existingItem.get();
+        Long receiptId = item.getReceiptId();
+        sendItemEvent(receiptId, "DELETE", item, null);
         receiptItemRepository.deleteById(id);
         recalculateTotal(receiptId);
         return true;
@@ -196,14 +194,7 @@ public class ReceiptService {
 
         Claim claim = new Claim(item, member);
         claimRepository.save(claim);
-        sendThroughSocket(
-            item.getReceiptId().toString(),
-            item.getId().toString(),
-            item.getFood(),
-            item.getCost(),
-            "claim",
-            member.getId() + "|" + member.getName()
-        );
+        sendItemEvent(item.getReceiptId(), "CLAIM", item, member);
         return item;
     }
 
@@ -230,14 +221,7 @@ public class ReceiptService {
         }
 
         claimRepository.delete(existingClaim);
-        sendThroughSocket(
-            item.getReceiptId().toString(),
-            item.getId().toString(),
-            item.getFood(),
-            item.getCost(),
-            "unclaim",
-            member.getId() + "|" + member.getName()
-        );
+        sendItemEvent(item.getReceiptId(), "UNCLAIM", item, member);
         return item;
     }
 
@@ -253,14 +237,18 @@ public class ReceiptService {
         socket.convertAndSend(destination, payload);
     }
 
-    private void sendThroughSocket(String receiptId, String receiptItemId, String food, BigDecimal cost, String action, String userInfo) {
-        String destination = "/topic/app";
-        String payload = receiptId
-                + "::" + food
-                + "::" + cost.toString()
-                + "::" + receiptItemId
-                + "::" + action
-                + "::" + userInfo;
-        socket.convertAndSend(destination, payload);
+    private void sendItemEvent(Long receiptId, String action, ReceiptItem item, GroupMember member) {
+        String destination = "/topic/receipt-items/" + receiptId;
+        StringBuilder payload = new StringBuilder();
+        payload.append("{\"action\":\"").append(action).append("\"");
+        payload.append(",\"itemId\":\"").append(item.getId()).append("\"");
+        payload.append(",\"food\":\"").append(item.getFood()).append("\"");
+        payload.append(",\"cost\":").append(item.getCost());
+        if (member != null) {
+            payload.append(",\"memberId\":\"").append(member.getId()).append("\"");
+            payload.append(",\"memberName\":\"").append(member.getName()).append("\"");
+        }
+        payload.append("}");
+        socket.convertAndSend(destination, payload.toString());
     }
 }

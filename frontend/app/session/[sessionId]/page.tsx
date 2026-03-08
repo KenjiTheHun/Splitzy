@@ -10,7 +10,7 @@ import { ReceiptItemsSection } from "@/components/organisms/receipt-items-sectio
 import { GroupMembersCard } from "@/components/organisms/group-members-card";
 import { Button } from "@/components/atoms/button";
 import { useStompClient } from "@/hooks/use-stomp-client";
-import { handleReceiptMessage } from "@/hooks/use-receipt-updates";
+import { handleReceiptItemEvent } from "@/hooks/use-receipt-updates";
 import { useReceiptScan } from "@/hooks/use-receipt-scan";
 import { useReceiptItems } from "@/hooks/use-receipt-items";
 import { JoinSessionDialog } from "@/components/molecules/join-session-dialog";
@@ -74,8 +74,8 @@ export default function Session() {
   const subscriptions = useMemo(
     () => [
       {
-        topic: "/topic/app",
-        callback: (body: string) => handleReceiptMessage(body, setReceipts),
+        topic: `/topic/receipt-items/${sessionIdString}`,
+        callback: (body: string) => handleReceiptItemEvent(body, sessionIdString, setReceipts),
       },
       {
         topic: `/topic/receipt-scans/${sessionIdString}`,
