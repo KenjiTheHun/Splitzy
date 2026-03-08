@@ -110,6 +110,11 @@ export default function Session() {
     ? receipts.find((r) => r.id === sessionIdString)
     : receipts[0];
 
+  const isCreator =
+    !!currentMemberId &&
+    !!selectedReceipt?.groupLeader &&
+    String(selectedReceipt.groupLeader.id) === currentMemberId;
+
   if (loading) {
     return (
       <div className="w-full max-w-2xl mx-auto p-6 text-center">
@@ -134,7 +139,7 @@ export default function Session() {
           <Button variant="outline" size="sm" onClick={() => setShowJoinDialog(true)}>
             Switch User
           </Button>
-          <EndSessionButton sessionId={sessionIdString} />
+          {isCreator && <EndSessionButton sessionId={sessionIdString} />}
         </div>
       </div>
 
@@ -159,6 +164,7 @@ export default function Session() {
               onClaimItem={handleClaimItem}
               onUnclaimItem={handleUnclaimItem}
               currentMemberId={currentMemberId}
+              isCreator={isCreator}
               scanStatus={scanStatus}
             />
           )}

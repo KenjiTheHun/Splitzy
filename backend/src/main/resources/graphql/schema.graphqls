@@ -2,6 +2,7 @@ type Receipt {
   id: ID!
   name: String
   leaderName: String
+  groupLeader: GroupMember
   timeCreated: String
   total: Float
   tax: Float

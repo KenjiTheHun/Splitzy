@@ -6,6 +6,10 @@ export const RECEIPTS_QUERY = `
       total
       tax
       tip
+      groupLeader {
+        id
+        name
+      }
       groupMembers {
         id
         name
@@ -32,6 +36,10 @@ export const RECEIPT_QUERY = `
       total
       tax
       tip
+      groupLeader {
+        id
+        name
+      }
       groupMembers {
         id
         name
