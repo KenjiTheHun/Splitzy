@@ -6,7 +6,6 @@ import com.bills.bill_splitter.data.Receipt;
 import com.bills.bill_splitter.data.ReceiptItem;
 import com.bills.bill_splitter.data.ReceiptItemRepository;
 import com.bills.bill_splitter.data.ReceiptRepository;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,7 +41,11 @@ public class ReceiptService {
         Receipt receipt = new Receipt(name);
         receipt = receiptRepository.save(receipt);
 
-        GroupMember leader = new GroupMember(receipt, leaderName);
+        if (leaderName == null || leaderName.trim().isBlank()) {
+            throw new IllegalArgumentException("Leader name is required.");
+        }
+        String trimmedLeaderName = leaderName.trim();
+        GroupMember leader = new GroupMember(receipt, trimmedLeaderName);
         leader = groupMemberRepository.save(leader);
 
         receipt.setGroupLeader(leader);
@@ -130,18 +133,19 @@ public class ReceiptService {
 
         if (name == null) {
             throw new IllegalArgumentException("Name is required to join session.");
-        } else {
-            name = name.trim();
         }
 
-        // Check if member already exists to avoid duplicate key exception
-        Optional<GroupMember> existing = groupMemberRepository.findByReceipt_IdAndName(receiptId, name);
+        String trimmedName = name.trim();
+        if (trimmedName.isBlank()) {
+            throw new IllegalArgumentException("Name is required to join session.");
+        }
+
+        Optional<GroupMember> existing = groupMemberRepository.findByReceipt_IdAndName(receiptId, trimmedName);
         if (existing.isPresent()) {
             return existing.get();
         }
 
-        // Create new member
-        GroupMember member = new GroupMember(receipt, name);
+        GroupMember member = new GroupMember(receipt, trimmedName);
         member.setVegan(isVegan);
         member.setVegetarian(isVegetarian);
         return groupMemberRepository.save(member);

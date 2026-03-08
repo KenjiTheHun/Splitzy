@@ -25,6 +25,7 @@ export default function Session() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [receipts, setReceipts] = useState<Receipt[]>([]);
+  const [currentMemberId, setCurrentMemberId] = useState<string | null>(null);
 
   useEffect(()=>{
       const client = new Client({
@@ -60,7 +61,17 @@ export default function Session() {
 
   useEffect(() => {
       loadReceipts();
-  }, []);
+      // Load current member ID from localStorage
+      const storedMember = localStorage.getItem(`member_${sessionIdString}`);
+      if (storedMember) {
+        try {
+          const member = JSON.parse(storedMember);
+          if (member?.id != null) {
+            setCurrentMemberId(String(member.id));
+          }
+        } catch {}
+      }
+  }, [sessionIdString]);
 
   const selectedReceipt =
     receipts.find((r) => r.id === sessionIdString) ??
@@ -177,6 +188,9 @@ export default function Session() {
                       className="rounded-lg border border-mochi-taro/40 bg-white/70 px-3 py-2 text-sm font-medium"
                     >
                       {member.name}
+                      {String(member.id) === currentMemberId && (
+                        <span className="ml-1 text-mochi-taro font-semibold">(me)</span>
+                      )}
                     </li>
                   ))}
                 </ul>
