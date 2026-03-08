@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/atoms/button";
 import { Input } from "@/components/atoms/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/atoms/card";
 type AddReceiptFormProps = {
-  onAddReceipt: (input: { name: string; leaderName: string}) => Promise<void> | void;
+  onAddReceipt: (input: { name: string; leaderName: string; receiptFile?: File }) => Promise<void> | void;
 };
 
 export function AddReceiptForm({
@@ -14,6 +14,7 @@ export function AddReceiptForm({
   const [newLeaderName, setNewLeaderName] = useState("");
   const [newName, setNewName] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -21,9 +22,11 @@ export function AddReceiptForm({
 
     setSubmitting(true);
     try {
-      await onAddReceipt({ name: newName, leaderName: newLeaderName});
+      const file = fileInputRef.current?.files?.[0];
+      await onAddReceipt({ name: newName, leaderName: newLeaderName, receiptFile: file });
       setNewName("");
       setNewLeaderName("");
+      if (fileInputRef.current) fileInputRef.current.value = "";
     } finally {
       setSubmitting(false);
     }
@@ -45,6 +48,11 @@ export function AddReceiptForm({
             placeholder="Your Name"
             value={newLeaderName}
             onChange={(e) => setNewLeaderName(e.target.value)}
+          />
+          <Input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
           />
           <Button type="submit" disabled={submitting}>
             Add Receipt

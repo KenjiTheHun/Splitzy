@@ -1,4 +1,4 @@
-package com.bills.bill_splitter.app.config;
+package com.bills.bill_splitter.config;
 
 import org.springframework.context.annotation.Configuration;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;

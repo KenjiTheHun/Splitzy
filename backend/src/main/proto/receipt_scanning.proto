@@ -1,0 +1,26 @@
+syntax = "proto3";
+
+option java_multiple_files = true;
+option java_package = "com.bills.bill_splitter.grpc";
+option java_outer_classname = "ReceiptScanningProto";
+
+service ReceiptScanningService {
+    rpc ScanReceipt(ScanReceiptRequest) returns (ScanReceiptResponse);
+}
+
+message ScanReceiptRequest {
+    bytes receipt_image = 1;
+    int64 receipt_id = 2;
+}
+
+message ScanReceiptResponse {
+    string receipt_text = 1;
+    repeated ScannedItem items = 2;
+    string tax = 3;
+    string tip = 4;
+}
+
+message ScannedItem {
+    string food = 1;
+    string cost = 2;
+}

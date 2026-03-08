@@ -11,13 +11,9 @@ import com.bills.bill_splitter.data.ReceiptRepository;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.messaging.simp.SimpMessagingTemplate;
-
 
 import java.math.BigDecimal;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -140,10 +136,14 @@ public class ReceiptService {
         receiptRepository.save(receipt);
     }
 
-    // public Long joinReceiptSessin(Long receiptId){
-    //   //check if there is currenlty a sesion and if not then we do something
-      
-    // }
+    @Transactional
+    public void updateReceiptTaxAndTip(Long receiptId, BigDecimal tax, BigDecimal tip) {
+        Receipt receipt = receiptRepository.findById(receiptId)
+                .orElseThrow(() -> new IllegalArgumentException("Receipt not found: " + receiptId));
+        receipt.setTax(tax);
+        receipt.setTip(tip);
+        recalculateTotal(receiptId);
+    }
 
     @Transactional
     public GroupMember joinSession(Long receiptId, String name, boolean isVegan, boolean isVegetarian) {
@@ -245,7 +245,7 @@ public class ReceiptService {
                 .map(Claim::getGroupMember);
     }
 
-    private void sendThroughSocket(String receiptId, String receiptItemId, String food, BigDecimal cost, String action, String userInfo){
+    private void sendThroughSocket(String receiptId, String receiptItemId, String food, BigDecimal cost, String action, String userInfo) {
         String destination = "/topic/app";
         String payload = receiptId
                 + "::" + food
