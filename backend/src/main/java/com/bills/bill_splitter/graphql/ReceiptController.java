@@ -84,4 +84,9 @@ public class ReceiptController {
     public Boolean deleteReceiptItem(@Argument String id) {
         return receiptService.deleteReceiptItem(Long.parseLong(id));
     }
+
+    @MutationMapping
+    public com.bills.bill_splitter.data.GroupMember joinSession(@Argument String receiptId, @Argument String name, @Argument Boolean isVegan) {
+        return receiptService.joinSession(Long.parseLong(receiptId), name, isVegan != null && isVegan);
+    }
 }

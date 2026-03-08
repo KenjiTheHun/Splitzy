@@ -1,11 +1,12 @@
 package com.bills.bill_splitter.service;
 
 import com.bills.bill_splitter.data.GroupMember;
+import com.bills.bill_splitter.data.GroupMemberRepository;
 import com.bills.bill_splitter.data.Receipt;
 import com.bills.bill_splitter.data.ReceiptItem;
-import com.bills.bill_splitter.data.GroupMemberRepository;
 import com.bills.bill_splitter.data.ReceiptItemRepository;
 import com.bills.bill_splitter.data.ReceiptRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,13 +38,10 @@ public class ReceiptService {
     }
 
     @Transactional
-    public Receipt addReceipt(String name, String leaderName) {
-        Receipt receipt = new Receipt(name);
-        receipt = receiptRepository.save(receipt);
-        GroupMember leader = new GroupMember(receipt, leaderName);
-        leader = groupMemberRepository.save(leader);
-        receipt.setGroupLeader(leader);
-        receipt.getGroupMembers().add(leader);
+    public Receipt addReceipt(String name, BigDecimal total, BigDecimal tax, BigDecimal tip) {
+        // Receipt starts with total = tax + tip, need to manually add items to update total
+        BigDecimal initialTotal = safe(tax).add(safe(tip));
+        Receipt receipt = new Receipt(name, initialTotal, tax, tip);
         return receiptRepository.save(receipt);
     }
 
@@ -119,4 +117,34 @@ public class ReceiptService {
     //   //check if there is currenlty a sesion and if not then we do something
       
     // }
+
+    @Transactional
+    public GroupMember joinSession(Long receiptId, String name, boolean isVegan, boolean isVegetarian) {
+        Receipt receipt = receiptRepository.findById(receiptId)
+                .orElseThrow(() -> new IllegalArgumentException("Receipt not found: " + receiptId));
+
+        if (name == null) {
+            throw new IllegalArgumentException("Name is required to join session.");
+        } else {
+            name = name.trim();
+        }
+
+        try {
+            GroupMember member = new GroupMember(receipt, name);
+            member.setVegan(isVegan);
+            member.setVegetarian(isVegetarian);
+            return groupMemberRepository.save(member);
+        } catch (DataIntegrityViolationException e) {
+            // duplicate name is assumed to be the same user (for now)
+            Optional<GroupMember> existing = groupMemberRepository.findByReceipt_IdAndName(receiptId, name);
+            if (existing.isPresent()) {
+                return existing.get();
+            }
+            throw e;
+        }
+    }
+
+    private static BigDecimal safe(BigDecimal value) {
+        return value == null ? BigDecimal.ZERO : value;
+    }
 }
