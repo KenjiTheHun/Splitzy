@@ -64,21 +64,26 @@ public class ReceiptScanningWorker {
         }).start();
     }
 
+    private void sendScanEvent(long receiptId, String status, String error) {
+        EventLog log = new EventLog(status);
+        log.setReceiptId(receiptId);
+        eventLogRepository.save(log);
+
+        String destination = "/topic/receipt-scans/" + receiptId;
+        String payload = error != null
+                ? String.format("{\"receiptId\":%d,\"status\":\"%s\",\"error\":\"%s\",\"timestamp\":%d}",
+                        receiptId, status, error, System.currentTimeMillis())
+                : String.format("{\"receiptId\":%d,\"status\":\"%s\",\"timestamp\":%d}",
+                        receiptId, status, System.currentTimeMillis());
+        socket.convertAndSend(destination, payload);
+        System.out.println("ReceiptScanningWorker.java: Sent to WebSocket " + destination + ": " + payload);
+    }
+
     private void scanReceipt(byte[] eventBytes) throws InvalidProtocolBufferException {
         ScanReceiptRequest request = ScanReceiptRequest.parseFrom(eventBytes);
         long receiptId = request.getReceiptId();
 
-        EventLog processingLog = new EventLog(EventLog.PROCESSING);
-        processingLog.setReceiptId(receiptId);
-        eventLogRepository.save(processingLog);
-
-        String destination = "/topic/receipt-scans/" + receiptId;
-        long timestamp = System.currentTimeMillis();
-
-        String processingPayload = String.format(
-                "{\"receiptId\":%d,\"status\":\"PROCESSING\",\"timestamp\":%d}",
-                receiptId, timestamp);
-        socket.convertAndSend(destination, processingPayload);
+        sendScanEvent(receiptId, EventLog.PROCESSING, null);
 
         try {
             ScanReceiptResponse response = claudeReceiptScanningService.scanReceipt(request);
@@ -94,24 +99,9 @@ public class ReceiptScanningWorker {
             receiptService.updateReceiptTaxAndTip(receiptId,
                     new BigDecimal(response.getTax()), new BigDecimal(response.getTip()));
 
-            EventLog completedLog = new EventLog(EventLog.COMPLETED);
-            completedLog.setReceiptId(receiptId);
-            eventLogRepository.save(completedLog);
-
-            String payload = String.format(
-                    "{\"receiptId\":%d,\"status\":\"COMPLETED\",\"timestamp\":%d}",
-                    receiptId, timestamp);
-            socket.convertAndSend(destination, payload);
-            System.out.println("ReceiptScanningWorker.java: Sent to WebSocket " + destination + ": " + payload);
+            sendScanEvent(receiptId, EventLog.COMPLETED, null);
         } catch (Exception e) {
-            EventLog failedLog = new EventLog(EventLog.FAILED);
-            failedLog.setReceiptId(receiptId);
-            eventLogRepository.save(failedLog);
-
-            String payload = String.format(
-                    "{\"receiptId\":%d,\"status\":\"FAILED\",\"error\":\"%s\",\"timestamp\":%d}",
-                    receiptId, e.getMessage(), timestamp);
-            socket.convertAndSend(destination, payload);
+            sendScanEvent(receiptId, EventLog.FAILED, e.getMessage());
             System.err.println("ReceiptScanningWorker.java: Failed to scan receipt " + receiptId + ": "
                     + e.getMessage());
         }
