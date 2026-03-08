@@ -24,6 +24,32 @@ export const RECEIPTS_QUERY = `
   }
 `;
 
+export const RECEIPT_QUERY = `
+  query GetReceipt($id: ID!) {
+    receipt(id: $id) {
+      id
+      name
+      total
+      tax
+      tip
+      groupMembers {
+        id
+        name
+      }
+      items {
+        id
+        food
+        cost
+        receiptId
+        claimedBy {
+          id
+          name
+        }
+      }
+    }
+  }
+`;
+
 export const ADD_RECEIPT = `
   mutation AddReceipt($input: AddReceiptInput!) {
     addReceipt(input: $input) {

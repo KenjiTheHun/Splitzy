@@ -36,7 +36,42 @@ export default function Session() {
     onConnect: () => {
       console.log("Connected!");
       client.subscribe("/topic/app", (msg) => {
-        console.log("Received:", msg);
+        console.log("Received:", msg.body);
+        const parts = msg.body.split("::");
+        const action = parts[4];
+
+        if (action === "claim" || action === "unclaim") {
+          const socketReceiptId = parts[0];
+          const itemId = parts[3];
+          const userInfo = parts[5] ?? "";
+          const [userId, userName = ""] = userInfo.split("|", 2);
+
+          setReceipts((prev) =>
+            prev.map((r) => {
+              if (String(r.id) !== String(socketReceiptId)) return r;
+
+              return {
+                ...r,
+                items: r.items.map((i) => {
+                  if (String(i.id) !== String(itemId)) return i;
+
+                  if (action === "claim") {
+                    return {
+                      ...i,
+                      claimedBy: userId ? { id: userId, name: userName } : null,
+                    };
+                  }
+
+                  return {
+                    ...i,
+                    claimedBy: null,
+                  };
+                }),
+              };
+            }),
+          );
+          return;
+        }
       });
     },
 
@@ -73,12 +108,11 @@ export default function Session() {
           }
         } catch {}
       }
-  }, [sessionIdString]);
+  }, []);
 
-  const selectedReceipt =
-    receipts.find((r) => r.id === sessionIdString) ??
-    (receiptId ? receipts.find((r) => r.id === receiptId) : undefined) ??
-    receipts[0];
+  const selectedReceipt = sessionIdString
+    ? receipts.find((r) => r.id === sessionIdString)
+    : receipts[0];
 
   const handleAddItem = async (input: { receiptId: string; food: string; cost: number }) => {
     try {
@@ -141,7 +175,6 @@ export default function Session() {
         receiptItemId: itemId,
         memberId: currentMemberId,
       });
-      await loadReceipts();
     } catch (e) {
       setError(String(e));
     }
@@ -153,7 +186,6 @@ export default function Session() {
         receiptItemId: itemId,
         memberId: currentMemberId,
       });
-      await loadReceipts();
     } catch (e) {
       setError(String(e));
     }
