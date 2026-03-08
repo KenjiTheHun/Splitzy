@@ -10,6 +10,7 @@ service ReceiptScanningService {
 
 message ScanReceiptRequest {
     bytes receipt_image = 1;
+    int64 receipt_id = 2;
 }
 
 message ScanReceiptResponse {
