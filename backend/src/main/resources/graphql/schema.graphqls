@@ -6,6 +6,7 @@ type Receipt {
   total: Float
   tax: Float
   tip: Float
+  groupMembers: [GroupMember!]!
   items: [ReceiptItem!]!
 }
 
@@ -14,6 +15,14 @@ type ReceiptItem {
   food: String!
   cost: Float
   receiptId: ID!
+  claimedBy: GroupMember
+}
+
+type GroupMember {
+  id: ID!
+  name: String!
+  isVegan: Boolean!
+  isVegetarian: Boolean!
 }
 
 input AddReceiptInput {
@@ -45,4 +54,7 @@ type Mutation {
   addReceiptItem(input: AddReceiptItemInput!): ReceiptItem!
   updateReceiptItem(id: ID!, input: UpdateReceiptItemInput!): ReceiptItem
   deleteReceiptItem(id: ID!): Boolean!
+  claimReceiptItem(receiptItemId: ID!, memberId: ID!): ReceiptItem!
+  unclaimReceiptItem(receiptItemId: ID!, memberId: ID!): ReceiptItem!
+  joinSession(receiptId: ID!, name: String!, isVegan: Boolean!, isVegetarian: Boolean!): GroupMember!
 }
