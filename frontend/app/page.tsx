@@ -10,7 +10,7 @@ import {
   JOIN_SESSION,
 } from "@/lib/constants";
 import type { Receipt } from "@/types/receipt";
-import { AddReceiptForm } from "@/components/molecules/add-receipt-form";
+import { AddReceiptForm } from "@/components/organisms/add-receipt-form";
 import { ReceiptList } from "@/components/organisms/receipt-list";
 
 export default function Home() {
@@ -49,12 +49,10 @@ export default function Home() {
 
       // Auto-join the creator as group leader
       const joinResult = await graphql<{
-        joinSession: { id: string; name: string; isVegan: boolean; isVegetarian: boolean };
+        joinSession: { id: string; name: string };
       }>(JOIN_SESSION, {
         receiptId: newReceipt.id,
         name: input.leaderName,
-        isVegan: false,
-        isVegetarian: false,
       });
 
       if (joinResult?.joinSession) {

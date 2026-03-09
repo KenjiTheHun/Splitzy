@@ -169,7 +169,7 @@ public class ReceiptService {
     }
 
     @Transactional
-    public GroupMember joinSession(Long receiptId, String name, boolean isVegan, boolean isVegetarian) {
+    public GroupMember joinSession(Long receiptId, String name) {
         Receipt receipt = receiptRepository.findById(receiptId)
                 .orElseThrow(() -> new IllegalArgumentException("Receipt not found: " + receiptId));
 
@@ -179,16 +179,14 @@ public class ReceiptService {
             name = name.trim();
         }
 
-        // Check if member already exists to avoid duplicate key exception
-        Optional<GroupMember> existing = groupMemberRepository.findByReceipt_IdAndName(receiptId, name);
+        // Check if member already exists (case-insensitive) to avoid duplicate key exception
+        Optional<GroupMember> existing = groupMemberRepository.findByReceipt_IdAndNameIgnoreCase(receiptId, name);
         if (existing.isPresent()) {
             return existing.get();
         }
 
         // Create new member
         GroupMember member = new GroupMember(receipt, name);
-        member.setVegan(isVegan);
-        member.setVegetarian(isVegetarian);
         GroupMember saved = groupMemberRepository.save(member);
         sendMemberJoinedEvent(receiptId, saved);
         return saved;

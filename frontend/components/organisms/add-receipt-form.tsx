@@ -33,7 +33,7 @@ export function AddReceiptForm({
   };
 
   return (
-    <Card className="bg-mochi-blueberry/20 border-mochi-blueberry/50">
+    <Card className="bg-mochi-blueberry/20 border-mochi-blueberry/50 shadow-[3px_3px_0px_0px_hsl(var(--mochi-blueberry))]">
       <CardHeader>
         <CardTitle className="text-blue-700">Create Receipt</CardTitle>
       </CardHeader>

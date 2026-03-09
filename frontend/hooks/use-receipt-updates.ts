@@ -15,7 +15,7 @@ export function handleReceiptItemEvent(
   setReceipts: React.Dispatch<React.SetStateAction<Receipt[]>>,
   setTotal: React.Dispatch<React.SetStateAction<number>>,
   setUserCost: React.Dispatch<React.SetStateAction<number>>,
-  tax: number | undefined
+  currentMemberId: string | null,
 ) {
   const event: ItemEvent = JSON.parse(body);
 
@@ -83,15 +83,24 @@ export function handleReceiptItemEvent(
 
     // Recalculate total from the updated session receipt
     const updatedReceipt = next.find((r) => String(r.id) === sessionId);
-    const newTotal = updatedReceipt?.items.reduce((sum, item) => sum + (item.cost ?? 0), 0) ?? 0;
+
+    // Recalculate total for this receipt
+    const newTotal =
+      updatedReceipt?.items.reduce((sum, item) => sum + (item.cost ?? 0), 0) ?? 0;
     setTotal(newTotal);
-    const newUserCost = updatedReceipt?.items.reduce((sum, item) => {
-      const claims = item.claimedBy ?? [];
-      const userClaimed = claims.some((c) => c.id === event.memberId);
-      if (!userClaimed) return sum;
-      return sum + (item.cost ?? 0) / claims.length;
-    }, 0) ?? 0;
-    setUserCost(newUserCost);
+
+    // Recalculate the current user's share based on their member id,
+    // not the member who triggered the event.
+    if (currentMemberId) {
+      const newUserCost =
+        updatedReceipt?.items.reduce((sum, item) => {
+          const claims = item.claimedBy ?? [];
+          const userClaimed = claims.some((c) => c.id === currentMemberId);
+          if (!userClaimed) return sum;
+          return sum + (item.cost ?? 0) / claims.length;
+        }, 0) ?? 0;
+      setUserCost(newUserCost);
+    }
 
     return next;
   });

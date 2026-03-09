@@ -21,38 +21,19 @@ public class GroupMember {
     @OneToMany(mappedBy = "groupLeader", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     private List<Receipt> receipts = new ArrayList<>();
 
-    // @OneToMany(mappedBy = "sessionOwner", fetch = FetchType.LAZY, cascade =
-    // CascadeType.ALL)
-    // private List<Session> sessions;
-
     @Column(name = "name", nullable = false)
     private String name;
 
     @Column(name = "cost", precision = 19, scale = 4)
     private BigDecimal cost;
 
-    @Column(name = "is_vegan", nullable = false)
-    private boolean isVegan;
-
-    @Column(name = "is_vegetarian", nullable = false)
-    private boolean isVegetarian;
-
     public GroupMember() {
-    }
-
-    public GroupMember(String name, BigDecimal cost, boolean isVegan, boolean isVegetarian) {
-        this.name = name;
-        this.cost = cost;
-        this.isVegan = isVegan;
-        this.isVegetarian = isVegetarian;
     }
 
     public GroupMember(Receipt receipt, String name) {
         this.receipt = receipt;
         this.name = name;
         this.cost = null;
-        this.isVegan = false;
-        this.isVegetarian = false;
     }
 
     public Long getId() {
@@ -93,21 +74,5 @@ public class GroupMember {
 
     public void setCost(BigDecimal cost) {
         this.cost = cost;
-    }
-
-    public boolean isVegan() {
-        return isVegan;
-    }
-
-    public void setVegan(boolean vegan) {
-        isVegan = vegan;
-    }
-
-    public boolean isVegetarian() {
-        return isVegetarian;
-    }
-
-    public void setVegetarian(boolean vegetarian) {
-        isVegetarian = vegetarian;
     }
 }

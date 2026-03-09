@@ -10,7 +10,7 @@ type GroupMembersCardProps = {
 
 export function GroupMembersCard({ members, currentMemberId }: GroupMembersCardProps) {
   return (
-    <Card className="bg-mochi-blueberry/20 border-mochi-blueberry/50 sticky top-6">
+    <Card className="bg-mochi-blueberry/20 border-mochi-blueberry/50 shadow-[3px_3px_0px_0px_hsl(var(--mochi-blueberry))] hover:shadow-[4px_4px_0px_0px_hsl(var(--mochi-blueberry))]">
       <CardHeader>
         <CardTitle className="text-blue-700">Group Members</CardTitle>
       </CardHeader>

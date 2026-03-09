@@ -29,13 +29,13 @@ public class Receipt {
     // @JoinColumn(name = "session_id", referencedColumnName = "id")
     // private Session session;
 
-    @Column(name = "total", precision = 19, scale = 4, columnDefinition = "default 0")
+    @Column(name = "total", precision = 19, scale = 4, columnDefinition = "numeric(19,4) default 0")
     private BigDecimal total;
 
-    @Column(name = "tax", precision = 19, scale = 4, columnDefinition = "default 0")
+    @Column(name = "tax", precision = 19, scale = 4, columnDefinition = "numeric(19,4) default 0")
     private BigDecimal tax;
 
-    @Column(name = "tip", precision = 19, scale = 4, columnDefinition = "default 0")
+    @Column(name = "tip", precision = 19, scale = 4, columnDefinition = "numeric(19,4) default 0")
     private BigDecimal tip;
 
     @OneToMany(mappedBy = "receipt", cascade = CascadeType.ALL, orphanRemoval = true)

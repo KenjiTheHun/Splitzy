@@ -8,6 +8,7 @@ import { RECEIPTS_QUERY, UPDATE_RECEIPT_TAX_TIP } from "@/lib/constants";
 import type { Receipt } from "@/types/receipt";
 import { ReceiptItemsSection } from "@/components/organisms/receipt-items-section";
 import { GroupMembersCard } from "@/components/organisms/group-members-card";
+import { CostSummaryCard } from "@/components/organisms/cost-summary-card";
 import { Button } from "@/components/atoms/button";
 import { useStompClient } from "@/hooks/use-stomp-client";
 import { handleReceiptItemEvent } from "@/hooks/use-receipt-updates";
@@ -92,7 +93,15 @@ export default function Session() {
     () => [
       {
         topic: `/topic/receipt-items/${sessionIdString}`,
-        callback: (body: string) => handleReceiptItemEvent(body, sessionIdString, setReceipts, setTotal, setUserCost, selectedReceipt?.tax),
+        callback: (body: string) =>
+          handleReceiptItemEvent(
+            body,
+            sessionIdString,
+            setReceipts,
+            setTotal,
+            setUserCost,
+            currentMemberId,
+          ),
       },
       {
         topic: `/topic/receipt-scans/${sessionIdString}`,
@@ -107,7 +116,7 @@ export default function Session() {
         callback: () => router.push("/"),
       },
     ],
-    [sessionIdString, handleScanMessage, handleMemberJoined, router],
+    [sessionIdString, handleScanMessage, handleMemberJoined, router, currentMemberId],
   );
 
   useStompClient(subscriptions);
@@ -214,9 +223,6 @@ export default function Session() {
               onClaimItem={handleClaimItem}
               onUnclaimItem={handleUnclaimItem}
               currentMemberId={currentMemberId}
-              totalCost={total}
-              userCost={userCost}
-              onUpdateTaxTip={handleUpdateTaxTip}
               isCreator={isCreator}
               scanStatus={scanStatus}
             />
@@ -224,10 +230,21 @@ export default function Session() {
         </section>
 
         <aside>
-          <GroupMembersCard
-            members={selectedReceipt?.groupMembers ?? []}
-            currentMemberId={currentMemberId}
-          />
+          <div className="sticky top-6 space-y-4">
+            <GroupMembersCard
+              members={selectedReceipt?.groupMembers ?? []}
+              currentMemberId={currentMemberId}
+            />
+            {selectedReceipt && (
+              <CostSummaryCard
+                receipt={selectedReceipt}
+                totalCost={total}
+                userCost={userCost}
+                isCreator={isCreator}
+                onUpdateTaxTip={handleUpdateTaxTip}
+              />
+            )}
+          </div>
         </aside>
       </div>
 
