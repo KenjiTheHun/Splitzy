@@ -6,5 +6,5 @@ import java.util.Optional;
 
 public interface GroupMemberRepository extends JpaRepository<GroupMember, Long> {
 
-    Optional<GroupMember> findByReceipt_IdAndName(Long receiptId, String name);
+    Optional<GroupMember> findByReceipt_IdAndNameIgnoreCase(Long receiptId, String name);
 }

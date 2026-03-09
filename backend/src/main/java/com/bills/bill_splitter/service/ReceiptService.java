@@ -158,8 +158,8 @@ public class ReceiptService {
             name = name.trim();
         }
 
-        // Check if member already exists to avoid duplicate key exception
-        Optional<GroupMember> existing = groupMemberRepository.findByReceipt_IdAndName(receiptId, name);
+        // Check if member already exists (case-insensitive) to avoid duplicate key exception
+        Optional<GroupMember> existing = groupMemberRepository.findByReceipt_IdAndNameIgnoreCase(receiptId, name);
         if (existing.isPresent()) {
             return existing.get();
         }
