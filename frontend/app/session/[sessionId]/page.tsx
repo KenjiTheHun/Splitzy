@@ -70,6 +70,17 @@ export default function Session() {
   const { handleAddItem, handleUpdateItem, handleDeleteItem, handleClaimItem, handleUnclaimItem } =
     useReceiptItems(setReceipts, setError, currentMemberId);
 
+  const handleTaxTipUpdated = useCallback((body: string) => {
+    try {
+      const { tax, tip, total: newTotal } = JSON.parse(body);
+      setReceipts((prev) =>
+        prev.map((r) =>
+          String(r.id) === sessionIdString ? { ...r, tax, tip, total: newTotal } : r,
+        ),
+      );
+    } catch {}
+  }, [sessionIdString]);
+
   const handleMemberJoined = useCallback((body: string) => {
     const parts = body.split("::");
     const memberId = parts[0];
@@ -112,11 +123,15 @@ export default function Session() {
         callback: handleMemberJoined,
       },
       {
+        topic: `/topic/tax-tip/${sessionIdString}`,
+        callback: handleTaxTipUpdated,
+      },
+      {
         topic: `/topic/session-ended/${sessionIdString}`,
         callback: () => router.push("/"),
       },
     ],
-    [sessionIdString, handleScanMessage, handleMemberJoined, router, currentMemberId],
+    [sessionIdString, handleScanMessage, handleMemberJoined, handleTaxTipUpdated, router, currentMemberId],
   );
 
   useStompClient(subscriptions);

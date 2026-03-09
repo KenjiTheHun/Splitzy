@@ -51,7 +51,12 @@ export function AddReceiptItemForm({
             value={cost}
             onChange={(e) => setCost(e.target.value)}
           />
-          <Button type="submit" disabled={submitting} className="bg-mochi-mango/70 text-black shadow-[3px_3px_0px_0px_hsl(var(--mochi-mango))] hover:brightness-110 hover:shadow-[4px_4px_0px_0px_hsl(var(--mochi-mango))]">
+          <Button
+            type="submit"
+            disabled={submitting}
+            variant="ghost"
+            className="shadow-none bg-mochi-mango/70 text-black shadow-[3px_3px_0px_0px_hsl(var(--mochi-mango))] hover:brightness-110 hover:shadow-[4px_4px_0px_0px_hsl(var(--mochi-mango))]"
+          >
             Add Item
           </Button>
         </form>

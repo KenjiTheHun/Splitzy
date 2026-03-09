@@ -155,8 +155,16 @@ public class ReceiptService {
         receipt.setTip(tip);
         recalculateTotal(receiptId);
 
-        return receiptRepository.findById(receiptId)
+        Receipt updated = receiptRepository.findById(receiptId)
                 .orElseThrow(() -> new IllegalArgumentException("Receipt not found: " + receiptId));
+        sendTaxTipEvent(receiptId, updated);
+        return updated;
+    }
+
+    private void sendTaxTipEvent(Long receiptId, Receipt receipt) {
+        String destination = "/topic/tax-tip/" + receiptId;
+        String payload = "{\"tax\":" + receipt.getTax() + ",\"tip\":" + receipt.getTip() + ",\"total\":" + receipt.getTotal() + "}";
+        socket.convertAndSend(destination, payload);
     }
 
     /**

@@ -98,7 +98,7 @@ export function CostSummaryCard({
                   size="sm"
                   disabled={saving}
                   onClick={handleSaveTaxTip}
-                  className="h-7 px-3 bg-mochi-melon text-black shadow-[2px_2px_0px_0px_hsl(var(--mochi-melon))] hover:brightness-110 hover:shadow-[3px_3px_0px_0px_hsl(var(--mochi-melon))]"
+                  className="h-7 px-3 bg-mochi-melon/70 text-black shadow-[2px_2px_0px_0px_hsl(var(--mochi-melon))] hover:brightness-110 hover:shadow-[3px_3px_0px_0px_hsl(var(--mochi-melon))]"
                 >
                   {saving ? "Saving..." : "Save tax & tip"}
                 </Button>
