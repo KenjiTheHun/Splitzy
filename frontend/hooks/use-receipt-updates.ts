@@ -30,7 +30,7 @@ export function handleReceiptItemEvent(
             ...r,
             items: [
               ...r.items,
-              { id: event.itemId, food: event.food, cost: event.cost, receiptId: sessionId },
+              { id: event.itemId, food: event.food, cost: event.cost, receiptId: sessionId, claimedBy: [] },
             ],
           };
         }
@@ -56,11 +56,12 @@ export function handleReceiptItemEvent(
         case "CLAIM": {
           return {
             ...r,
-            items: r.items.map((i) =>
-              String(i.id) === event.itemId
-                ? { ...i, claimedBy: event.memberId ? { id: event.memberId, name: event.memberName ?? "" } : null }
-                : i,
-            ),
+            items: r.items.map((i) => {
+              if (String(i.id) !== event.itemId || !event.memberId) return i;
+              const already = i.claimedBy.some((c) => c.id === event.memberId);
+              if (already) return i;
+              return { ...i, claimedBy: [...i.claimedBy, { id: event.memberId, name: event.memberName ?? "" }] };
+            }),
           };
         }
 
@@ -68,7 +69,9 @@ export function handleReceiptItemEvent(
           return {
             ...r,
             items: r.items.map((i) =>
-              String(i.id) === event.itemId ? { ...i, claimedBy: null } : i,
+              String(i.id) === event.itemId
+                ? { ...i, claimedBy: i.claimedBy.filter((c) => c.id !== event.memberId) }
+                : i,
             ),
           };
         }
@@ -83,10 +86,8 @@ export function handleReceiptItemEvent(
     const newTotal = updatedReceipt?.items.reduce((sum, item) => sum + (item.cost ?? 0), 0) ?? 0;
     setTotal(newTotal);
     const newUserCost = updatedReceipt?.items.reduce((sum, item) => {
-      const claims = item.claimedBy ? [item.claimedBy] : [];
+      const claims = item.claimedBy ?? [];
       const userClaimed = claims.some((c) => c.id === event.memberId);
-      console.log("component: ", userClaimed);
-      console.log("component cliaims: ", claims);
       if (!userClaimed) return sum;
       return sum + (item.cost ?? 0) / claims.length;
     }, 0) ?? 0;

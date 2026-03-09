@@ -40,16 +40,13 @@ export default function Session() {
       const receipt = loadedReceipts.find((r) => r.id === sessionIdString);
       const total = receipt?.items.reduce((sum, item) => sum + (item.cost ?? 0), 0) ?? 0;
       setTotal(total);
-      console.log(receipt) 
+
       const userCost = receipt?.items.reduce((sum, item) => {
-        const claims = item.claimedBy ? [item.claimedBy] : [];
-        console.log("claims: ", claims)
+        const claims = item.claimedBy ?? [];
         const userClaimed = claims.some((c) => c.id === memberId);
-        console.log("userclaims: ", userClaimed, memberId);
         if (!userClaimed) return sum;
         return sum + (item.cost ?? 0) / claims.length;
       }, 0) ?? 0;
-      console.log("this is the userCost: ", userCost);
       setUserCost(userCost);
 
       markIdleIfHasItems(receipt != null && receipt.items.length > 0);

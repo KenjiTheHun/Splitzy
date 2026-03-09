@@ -87,7 +87,7 @@ export function ReceiptItemRow({
   };
 
   const claimedByCurrentMember =
-    !!item.claimedBy && !!currentMemberId && String(item.claimedBy.id) === currentMemberId;
+    item.claimedBy.length > 0 && !!currentMemberId && item.claimedBy.some((c) => String(c.id) === currentMemberId);
 
   if (isEditing) {
     return (
@@ -123,13 +123,13 @@ export function ReceiptItemRow({
 				<span className="text-muted-foreground font-normal text-sm">
 					${item.cost}
 				</span>
-				{item.claimedBy && (
+				{item.claimedBy.length > 0 && (
 					<span className="ml-2 text-xs text-mochi-taro font-semibold">
-						Claimed by {item.claimedBy.name}
+						Claimed by {item.claimedBy.map((c) => c.name).join(", ")}
 					</span>
 				)}
 			</span>
-			{!item.claimedBy && (
+			{!claimedByCurrentMember && (
 				<ClaimReceiptItemButton
 					onClaim={claim}
 					disabled={!currentMemberId}

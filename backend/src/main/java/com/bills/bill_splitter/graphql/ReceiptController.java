@@ -104,8 +104,8 @@ public class ReceiptController {
     }
 
     @SchemaMapping(typeName = "ReceiptItem", field = "claimedBy")
-    public GroupMember claimedBy(ReceiptItem item) {
-        return receiptService.findClaimedByForReceiptItem(item.getId()).orElse(null);
+    public java.util.List<GroupMember> claimedBy(ReceiptItem item) {
+        return receiptService.findClaimedByForReceiptItem(item.getId());
     }
 
 }
