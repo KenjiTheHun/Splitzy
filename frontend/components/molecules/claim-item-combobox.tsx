@@ -10,7 +10,7 @@ import {
     ComboboxInput,
     ComboboxItem,
     ComboboxList,
-} from "@/components/ui/combobox";
+} from "@/components/molecules/combobox";
 
 type ClaimItemComboboxProps = {
     items: ReceiptItem[];

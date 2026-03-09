@@ -61,7 +61,7 @@ export function ReceiptItemsSection({
           </CardDescription>
         </CardHeader>
         {!isScanning && canClaim && (
-          <div className="px-6 pb-2">
+          <div className="px-6 pb-2 mb-4">
             <ClaimItemCombobox
               items={unclaimedItems}
               onClaim={onClaimItem}
