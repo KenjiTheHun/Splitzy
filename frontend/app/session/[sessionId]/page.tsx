@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import EndSessionButton from "@/components/molecules/end-session-button";
 import { graphql } from "@/lib/graphql";
-import { RECEIPTS_QUERY } from "@/lib/constants";
+import { RECEIPTS_QUERY, UPDATE_RECEIPT_TAX_TIP } from "@/lib/constants";
 import type { Receipt } from "@/types/receipt";
 import { ReceiptItemsSection } from "@/components/organisms/receipt-items-section";
 import { GroupMembersCard } from "@/components/organisms/group-members-card";
@@ -41,13 +41,16 @@ export default function Session() {
       const receipt = loadedReceipts.find((r) => r.id === sessionIdString);
       const total = receipt?.items.reduce((sum, item) => sum + (item.cost ?? 0), 0) ?? 0;
       setTotal(total);
-
+      console.log(receipt) 
       const userCost = receipt?.items.reduce((sum, item) => {
         const claims = item.claimedBy ?? [];
+        console.log("claims: ", claims);
         const userClaimed = claims.some((c) => c.id === memberId);
-        if (!userClaimed) return sum;
+        console.log("userclaims: ", userClaimed, memberId);
+        if (!userClaimed || claims.length === 0) return sum;
         return sum + (item.cost ?? 0) / claims.length;
       }, 0) ?? 0;
+      console.log("this is the userCost: ", userCost);
       setUserCost(userCost);
 
       markIdleIfHasItems(receipt != null && receipt.items.length > 0);
@@ -146,6 +149,31 @@ export default function Session() {
     !!selectedReceipt?.groupLeader &&
     String(selectedReceipt.groupLeader.id) === currentMemberId;
 
+  const handleUpdateTaxTip = useCallback(
+    async (tax: number, tip: number) => {
+      if (!selectedReceipt || !currentMemberId) return;
+      try {
+        const data = await graphql<{
+          updateReceiptTaxAndTip: { id: string; total: number; tax: number; tip: number };
+        }>(UPDATE_RECEIPT_TAX_TIP, {
+          receiptId: selectedReceipt.id,
+          tax,
+          tip,
+          memberId: currentMemberId,
+        });
+        const updated = data.updateReceiptTaxAndTip;
+        setReceipts((prev) =>
+          prev.map((r) =>
+            r.id === updated.id ? { ...r, tax: updated.tax, tip: updated.tip, total: updated.total } : r,
+          ),
+        );
+      } catch (e) {
+        setError(String(e));
+      }
+    },
+    [selectedReceipt, currentMemberId],
+  );
+
   if (loading) {
     return (
       <div className="w-full max-w-2xl mx-auto p-6 text-center">
@@ -212,6 +240,8 @@ export default function Session() {
                 receipt={selectedReceipt}
                 totalCost={total}
                 userCost={userCost}
+                isCreator={isCreator}
+                onUpdateTaxTip={handleUpdateTaxTip}
               />
             )}
           </div>

@@ -112,6 +112,17 @@ export const UNCLAIM_RECEIPT_ITEM = `
   }
 `;
 
+export const UPDATE_RECEIPT_TAX_TIP = `
+  mutation UpdateReceiptTaxAndTip($receiptId: ID!, $tax: Float!, $tip: Float!, $memberId: ID!) {
+    updateReceiptTaxAndTip(receiptId: $receiptId, tax: $tax, tip: $tip, memberId: $memberId) {
+      id
+      total
+      tax
+      tip
+    }
+  }
+`;
+
 // export const END_SESSION = `
 //   mutation EndSession($sessionId: ID!){
 //     endSession(receiptId: $receiptId)
