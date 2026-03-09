@@ -1,6 +1,8 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import type { ScanStatus } from "@/components/organisms/receipt-items-section";
+
+const SCAN_TIMEOUT_MS = 60_000;
 
 type UseReceiptScanOptions = {
   sessionId: string;
@@ -16,23 +18,46 @@ export function useReceiptScan({ sessionId, onCompleted, onFailed }: UseReceiptS
     searchParams.get("scanning") === "true" ? "scanning" : "idle"
   );
 
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearTimeout_ = () => {
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
+    }
+  };
+
   const clearScanningParam = () => {
     router.replace(`/session/${sessionId}`, { scroll: false });
   };
 
-  const finishScan = (status: ScanStatus) => {
+  const finishScan = useCallback((status: ScanStatus) => {
+    clearTimeout_();
     setScanStatus(status);
     clearScanningParam();
-  };
+  }, [sessionId, router]);
 
-  // Clear ?scanning=true from URL when status becomes idle
+  useEffect(() => {
+    if (scanStatus !== "scanning") {
+      clearTimeout_();
+      return;
+    }
+
+    timeoutRef.current = setTimeout(() => {
+      setScanStatus("failed");
+      clearScanningParam();
+      onFailed("Receipt scanning timed out. You can add items manually.");
+    }, SCAN_TIMEOUT_MS);
+
+    return clearTimeout_;
+  }, [scanStatus]);
+
   useEffect(() => {
     if (scanStatus === "idle" && searchParams.get("scanning") === "true") {
       router.replace(`/session/${sessionId}`, { scroll: false });
     }
   }, [scanStatus, searchParams, router, sessionId]);
 
-  // Mark scan as idle if receipt already has items (e.g. page reload)
   const markIdleIfHasItems = (hasItems: boolean) => {
     if (hasItems) {
       setScanStatus((prev) => (prev === "scanning" ? "idle" : prev));

@@ -10,7 +10,7 @@ import {
   JOIN_SESSION,
 } from "@/lib/constants";
 import type { Receipt } from "@/types/receipt";
-import { AddReceiptForm } from "@/components/molecules/add-receipt-form";
+import { AddReceiptForm } from "@/components/organisms/add-receipt-form";
 import { ReceiptList } from "@/components/organisms/receipt-list";
 
 export default function Home() {
@@ -49,12 +49,10 @@ export default function Home() {
 
       // Auto-join the creator as group leader
       const joinResult = await graphql<{
-        joinSession: { id: string; name: string; isVegan: boolean; isVegetarian: boolean };
+        joinSession: { id: string; name: string };
       }>(JOIN_SESSION, {
         receiptId: newReceipt.id,
         name: input.leaderName,
-        isVegan: false,
-        isVegetarian: false,
       });
 
       if (joinResult?.joinSession) {
@@ -64,15 +62,19 @@ export default function Home() {
       if (receiptFile) {
         const formData = new FormData();
         formData.append("file", receiptFile);
-        await fetch(`/api/receipts/${newReceipt.id}/scan`, {
+        const uploadRes = await fetch(`/api/receipts/${newReceipt.id}/scan`, {
           method: "POST",
           body: formData,
         });
 
-        // Redirect to session with scanning indicator
+        if (!uploadRes.ok) {
+          router.push(`/session/${newReceipt.id}`);
+          setError("Receipt image upload failed. You can add items manually.");
+          return;
+        }
+
         router.push(`/session/${newReceipt.id}?scanning=true`);
       } else {
-        // Redirect to session without scanning
         router.push(`/session/${newReceipt.id}`);
       }
     } catch (e) {

@@ -139,16 +139,45 @@ public class ReceiptService {
     }
 
     @Transactional
-    public void updateReceiptTaxAndTip(Long receiptId, BigDecimal tax, BigDecimal tip) {
+    public Receipt updateReceiptTaxAndTip(Long receiptId, BigDecimal tax, BigDecimal tip, Long memberId) {
         Receipt receipt = receiptRepository.findById(receiptId)
                 .orElseThrow(() -> new IllegalArgumentException("Receipt not found: " + receiptId));
+
+        // If memberId is provided (GraphQL call), enforce that only the receipt creator can update tax/tip.
+        if (memberId != null) {
+            Long leaderId = receipt.getGroupLeader() != null ? receipt.getGroupLeader().getId() : null;
+            if (leaderId == null || !leaderId.equals(memberId)) {
+                throw new IllegalStateException("Only the receipt creator can update tax and tip.");
+            }
+        }
+
         receipt.setTax(tax);
         receipt.setTip(tip);
         recalculateTotal(receiptId);
+
+        Receipt updated = receiptRepository.findById(receiptId)
+                .orElseThrow(() -> new IllegalArgumentException("Receipt not found: " + receiptId));
+        sendTaxTipEvent(receiptId, updated);
+        return updated;
+    }
+
+    private void sendTaxTipEvent(Long receiptId, Receipt receipt) {
+        String destination = "/topic/tax-tip/" + receiptId;
+        String payload = "{\"tax\":" + receipt.getTax() + ",\"tip\":" + receipt.getTip() + ",\"total\":" + receipt.getTotal() + "}";
+        socket.convertAndSend(destination, payload);
+    }
+
+    /**
+     * Overload used by internal components (e.g., ReceiptScanningWorker) that
+     * update tax/tip without a specific member context.
+     */
+    @Transactional
+    public Receipt updateReceiptTaxAndTip(Long receiptId, BigDecimal tax, BigDecimal tip) {
+        return updateReceiptTaxAndTip(receiptId, tax, tip, null);
     }
 
     @Transactional
-    public GroupMember joinSession(Long receiptId, String name, boolean isVegan, boolean isVegetarian) {
+    public GroupMember joinSession(Long receiptId, String name) {
         Receipt receipt = receiptRepository.findById(receiptId)
                 .orElseThrow(() -> new IllegalArgumentException("Receipt not found: " + receiptId));
 
@@ -158,16 +187,14 @@ public class ReceiptService {
             name = name.trim();
         }
 
-        // Check if member already exists to avoid duplicate key exception
-        Optional<GroupMember> existing = groupMemberRepository.findByReceipt_IdAndName(receiptId, name);
+        // Check if member already exists (case-insensitive) to avoid duplicate key exception
+        Optional<GroupMember> existing = groupMemberRepository.findByReceipt_IdAndNameIgnoreCase(receiptId, name);
         if (existing.isPresent()) {
             return existing.get();
         }
 
         // Create new member
         GroupMember member = new GroupMember(receipt, name);
-        member.setVegan(isVegan);
-        member.setVegetarian(isVegetarian);
         GroupMember saved = groupMemberRepository.save(member);
         sendMemberJoinedEvent(receiptId, saved);
         return saved;

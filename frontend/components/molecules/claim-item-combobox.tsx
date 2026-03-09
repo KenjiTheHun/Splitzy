@@ -48,7 +48,8 @@ export function ClaimItemCombobox({ items, onClaim, disabled }: ClaimItemCombobo
             onValueChange={handleSelect}
             inputValue={inputValue}
             onInputValueChange={(value) => setInputValue(value ?? "")}
-            itemToStringValue={(item: ReceiptItem) => item.food}
+            itemToStringLabel={(item: ReceiptItem) => item.food}
+            itemToStringValue={(item: ReceiptItem) => item.id}
             autoHighlight
             disabled={disabled || claiming}
             open={inputValue.trim().length > 0}

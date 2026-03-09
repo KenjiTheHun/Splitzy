@@ -14,7 +14,7 @@ export function ReceiptList({
   onDeleteReceipt,
 }: ReceiptListProps) {
   return (
-    <Card className="bg-mochi-melon/20 border-mochi-melon/50">
+    <Card className="bg-mochi-melon/20 border-mochi-melon/50 shadow-[3px_3px_0px_0px_hsl(var(--mochi-melon))]">
       <CardHeader>
         <CardTitle className="text-emerald-700">Receipt List</CardTitle>
         <CardDescription>

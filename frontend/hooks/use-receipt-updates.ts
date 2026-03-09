@@ -11,88 +11,93 @@ type ItemEvent = {
 
 export function handleReceiptItemEvent(
   body: string,
-  sessionId: string,
-  setReceipts: React.Dispatch<React.SetStateAction<Receipt[]>>,
+  setReceipt: React.Dispatch<React.SetStateAction<Receipt | null>>,
   setTotal: React.Dispatch<React.SetStateAction<number>>,
   setUserCost: React.Dispatch<React.SetStateAction<number>>,
-  tax: number | undefined
+  currentMemberId: string | null,
 ) {
   const event: ItemEvent = JSON.parse(body);
 
-  setReceipts((prev) => {
-    const next = prev.map((r) => {
-      if (String(r.id) !== sessionId) return r;
+  setReceipt((prev) => {
+    if (!prev) return prev;
 
-      switch (event.action) {
-        case "ADD": {
-          if (r.items.some((i) => String(i.id) === event.itemId)) return r;
-          return {
-            ...r,
-            items: [
-              ...r.items,
-              { id: event.itemId, food: event.food, cost: event.cost, receiptId: sessionId, claimedBy: [] },
-            ],
-          };
-        }
+    let updated: Receipt;
 
-        case "UPDATE": {
-          return {
-            ...r,
-            items: r.items.map((i) =>
-              String(i.id) === event.itemId
-                ? { ...i, food: event.food, cost: event.cost }
-                : i,
-            ),
-          };
-        }
-
-        case "DELETE": {
-          return {
-            ...r,
-            items: r.items.filter((i) => String(i.id) !== event.itemId),
-          };
-        }
-
-        case "CLAIM": {
-          return {
-            ...r,
-            items: r.items.map((i) => {
-              if (String(i.id) !== event.itemId || !event.memberId) return i;
-              const already = i.claimedBy.some((c) => c.id === event.memberId);
-              if (already) return i;
-              return { ...i, claimedBy: [...i.claimedBy, { id: event.memberId, name: event.memberName ?? "" }] };
-            }),
-          };
-        }
-
-        case "UNCLAIM": {
-          return {
-            ...r,
-            items: r.items.map((i) =>
-              String(i.id) === event.itemId
-                ? { ...i, claimedBy: i.claimedBy.filter((c) => c.id !== event.memberId) }
-                : i,
-            ),
-          };
-        }
-
-        default:
-          return r;
+    switch (event.action) {
+      case "ADD": {
+        if (prev.items.some((i) => String(i.id) === event.itemId)) return prev;
+        updated = {
+          ...prev,
+          items: [
+            ...prev.items,
+            { id: event.itemId, food: event.food, cost: event.cost, receiptId: prev.id, claimedBy: [] },
+          ],
+        };
+        break;
       }
-    });
 
-    // Recalculate total from the updated session receipt
-    const updatedReceipt = next.find((r) => String(r.id) === sessionId);
-    const newTotal = updatedReceipt?.items.reduce((sum, item) => sum + (item.cost ?? 0), 0) ?? 0;
+      case "UPDATE": {
+        updated = {
+          ...prev,
+          items: prev.items.map((i) =>
+            String(i.id) === event.itemId
+              ? { ...i, food: event.food, cost: event.cost }
+              : i,
+          ),
+        };
+        break;
+      }
+
+      case "DELETE": {
+        updated = {
+          ...prev,
+          items: prev.items.filter((i) => String(i.id) !== event.itemId),
+        };
+        break;
+      }
+
+      case "CLAIM": {
+        updated = {
+          ...prev,
+          items: prev.items.map((i) => {
+            if (String(i.id) !== event.itemId || !event.memberId) return i;
+            const already = i.claimedBy.some((c) => c.id === event.memberId);
+            if (already) return i;
+            return { ...i, claimedBy: [...i.claimedBy, { id: event.memberId, name: event.memberName ?? "" }] };
+          }),
+        };
+        break;
+      }
+
+      case "UNCLAIM": {
+        updated = {
+          ...prev,
+          items: prev.items.map((i) =>
+            String(i.id) === event.itemId
+              ? { ...i, claimedBy: i.claimedBy.filter((c) => c.id !== event.memberId) }
+              : i,
+          ),
+        };
+        break;
+      }
+
+      default:
+        return prev;
+    }
+
+    const newTotal = updated.items.reduce((sum, item) => sum + (item.cost ?? 0), 0);
     setTotal(newTotal);
-    const newUserCost = updatedReceipt?.items.reduce((sum, item) => {
-      const claims = item.claimedBy ?? [];
-      const userClaimed = claims.some((c) => c.id === event.memberId);
-      if (!userClaimed) return sum;
-      return sum + (item.cost ?? 0) / claims.length;
-    }, 0) ?? 0;
-    setUserCost(newUserCost);
 
-    return next;
+    if (currentMemberId) {
+      const newUserCost = updated.items.reduce((sum, item) => {
+        const claims = item.claimedBy ?? [];
+        const userClaimed = claims.some((c) => c.id === currentMemberId);
+        if (!userClaimed) return sum;
+        return sum + (item.cost ?? 0) / claims.length;
+      }, 0);
+      setUserCost(newUserCost);
+    }
+
+    return updated;
   });
 }

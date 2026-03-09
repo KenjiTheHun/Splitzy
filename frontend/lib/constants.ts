@@ -28,6 +28,36 @@ export const RECEIPTS_QUERY = `
   }
 `;
 
+export const RECEIPT_QUERY = `
+  query Receipt($id: ID!) {
+    receipt(id: $id) {
+      id
+      name
+      total
+      tax
+      tip
+      groupLeader {
+        id
+        name
+      }
+      groupMembers {
+        id
+        name
+      }
+      items {
+        id
+        food
+        cost
+        receiptId
+        claimedBy {
+          id
+          name
+        }
+      }
+    }
+  }
+`;
+
 export const ADD_RECEIPT = `
   mutation AddReceipt($input: AddReceiptInput!) {
     addReceipt(input: $input) {
@@ -80,12 +110,10 @@ export const DELETE_RECEIPT_ITEM = `
 `;
 
 export const JOIN_SESSION = `
-  mutation JoinSession($receiptId: ID!, $name: String!, $isVegan: Boolean!, $isVegetarian: Boolean!) {
-    joinSession(receiptId: $receiptId, name: $name, isVegan: $isVegan, isVegetarian: $isVegetarian) {
+  mutation JoinSession($receiptId: ID!, $name: String!) {
+    joinSession(receiptId: $receiptId, name: $name) {
       id
       name
-      isVegan
-      isVegetarian
     }
   }
 `;
@@ -110,6 +138,17 @@ export const UNCLAIM_RECEIPT_ITEM = `
         id
         name
       }
+    }
+  }
+`;
+
+export const UPDATE_RECEIPT_TAX_TIP = `
+  mutation UpdateReceiptTaxAndTip($receiptId: ID!, $tax: Float!, $tip: Float!, $memberId: ID!) {
+    updateReceiptTaxAndTip(receiptId: $receiptId, tax: $tax, tip: $tip, memberId: $memberId) {
+      id
+      total
+      tax
+      tip
     }
   }
 `;
