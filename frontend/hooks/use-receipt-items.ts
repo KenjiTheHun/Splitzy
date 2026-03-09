@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { graphql } from "@/lib/graphql";
 import {
   ADD_RECEIPT_ITEM,
@@ -10,7 +9,7 @@ import {
 import type { Receipt, ReceiptItem } from "@/types/receipt";
 
 export function useReceiptItems(
-  setReceipts: React.Dispatch<React.SetStateAction<Receipt[]>>,
+  setReceipt: React.Dispatch<React.SetStateAction<Receipt | null>>,
   setError: (error: string) => void,
   currentMemberId: string | null,
 ) {
@@ -36,12 +35,10 @@ export function useReceiptItems(
   const handleDeleteItem = async (id: string) => {
     try {
       await graphql(DELETE_RECEIPT_ITEM, { id });
-      setReceipts((prev) =>
-        prev.map((r) => ({
-          ...r,
-          items: r.items.filter((i) => i.id !== id),
-        })),
-      );
+      setReceipt((prev) => {
+        if (!prev) return prev;
+        return { ...prev, items: prev.items.filter((i) => i.id !== id) };
+      });
     } catch (e) {
       setError(String(e));
     }

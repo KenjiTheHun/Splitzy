@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import EndSessionButton from "@/components/molecules/end-session-button";
 import { graphql } from "@/lib/graphql";
-import { RECEIPTS_QUERY, UPDATE_RECEIPT_TAX_TIP } from "@/lib/constants";
+import { RECEIPT_QUERY, UPDATE_RECEIPT_TAX_TIP } from "@/lib/constants";
 import type { Receipt } from "@/types/receipt";
 import { ReceiptItemsSection } from "@/components/organisms/receipt-items-section";
 import { GroupMembersCard } from "@/components/organisms/group-members-card";
@@ -24,36 +24,32 @@ export default function Session() {
 
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [receipts, setReceipts] = useState<Receipt[]>([]);
+  const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [total, setTotal] = useState<number>(0);
   const [userCost, setUserCost] = useState<number>(0);
 
   const [currentMemberId, setCurrentMemberId] = useState<string | null>(null);
   const [showJoinDialog, setShowJoinDialog] = useState(false);
 
-  const loadReceipts = useCallback(async (memberId: string | null) => {
+  const loadReceipt = useCallback(async (memberId: string | null) => {
     try {
-      const data = await graphql<{ receipts: Receipt[] }>(RECEIPTS_QUERY);
-      const loadedReceipts = data?.receipts ?? [];
-      setReceipts(loadedReceipts);
+      const data = await graphql<{ receipt: Receipt | null }>(RECEIPT_QUERY, { id: sessionIdString });
+      const loaded = data?.receipt ?? null;
+      setReceipt(loaded);
       setError(null);
 
-      const receipt = loadedReceipts.find((r) => r.id === sessionIdString);
-      const total = receipt?.items.reduce((sum, item) => sum + (item.cost ?? 0), 0) ?? 0;
-      setTotal(total);
-      console.log(receipt) 
-      const userCost = receipt?.items.reduce((sum, item) => {
+      const itemTotal = loaded?.items.reduce((sum, item) => sum + (item.cost ?? 0), 0) ?? 0;
+      setTotal(itemTotal);
+
+      const cost = loaded?.items.reduce((sum, item) => {
         const claims = item.claimedBy ?? [];
-        console.log("claims: ", claims);
         const userClaimed = claims.some((c) => c.id === memberId);
-        console.log("userclaims: ", userClaimed, memberId);
         if (!userClaimed || claims.length === 0) return sum;
         return sum + (item.cost ?? 0) / claims.length;
       }, 0) ?? 0;
-      console.log("this is the userCost: ", userCost);
-      setUserCost(userCost);
+      setUserCost(cost);
 
-      markIdleIfHasItems(receipt != null && receipt.items.length > 0);
+      markIdleIfHasItems(loaded != null && loaded.items.length > 0);
     } catch (e) {
       setError(String(e));
     } finally {
@@ -63,23 +59,19 @@ export default function Session() {
 
   const { scanStatus, handleScanMessage, markIdleIfHasItems } = useReceiptScan({
     sessionId: sessionIdString,
-    onCompleted: () => loadReceipts(currentMemberId),
+    onCompleted: () => loadReceipt(currentMemberId),
     onFailed: (msg) => setError(msg),
   });
 
   const { handleAddItem, handleUpdateItem, handleDeleteItem, handleClaimItem, handleUnclaimItem } =
-    useReceiptItems(setReceipts, setError, currentMemberId);
+    useReceiptItems(setReceipt, setError, currentMemberId);
 
   const handleTaxTipUpdated = useCallback((body: string) => {
     try {
       const { tax, tip, total: newTotal } = JSON.parse(body);
-      setReceipts((prev) =>
-        prev.map((r) =>
-          String(r.id) === sessionIdString ? { ...r, tax, tip, total: newTotal } : r,
-        ),
-      );
+      setReceipt((prev) => prev ? { ...prev, tax, tip, total: newTotal } : prev);
     } catch {}
-  }, [sessionIdString]);
+  }, []);
 
   const handleMemberJoined = useCallback((body: string) => {
     const parts = body.split("::");
@@ -87,18 +79,15 @@ export default function Session() {
     const memberName = parts[1];
     if (!memberId || !memberName) return;
 
-    setReceipts((prev) =>
-      prev.map((r) => {
-        if (String(r.id) !== sessionIdString) return r;
-        // Skip if member already in list
-        if (r.groupMembers?.some((m) => String(m.id) === memberId)) return r;
-        return {
-          ...r,
-          groupMembers: [...(r.groupMembers ?? []), { id: memberId, name: memberName }],
-        };
-      }),
-    );
-  }, [sessionIdString]);
+    setReceipt((prev) => {
+      if (!prev) return prev;
+      if (prev.groupMembers?.some((m) => String(m.id) === memberId)) return prev;
+      return {
+        ...prev,
+        groupMembers: [...(prev.groupMembers ?? []), { id: memberId, name: memberName }],
+      };
+    });
+  }, []);
 
   const subscriptions = useMemo(
     () => [
@@ -107,8 +96,7 @@ export default function Session() {
         callback: (body: string) =>
           handleReceiptItemEvent(
             body,
-            sessionIdString,
-            setReceipts,
+            setReceipt,
             setTotal,
             setUserCost,
             currentMemberId,
@@ -152,41 +140,35 @@ export default function Session() {
 
     if (!memberId) setShowJoinDialog(true);
 
-    loadReceipts(memberId);
+    loadReceipt(memberId);
   }, [sessionIdString]);
-
-  const selectedReceipt = sessionIdString
-    ? receipts.find((r) => r.id === sessionIdString)
-    : receipts[0];
 
   const isCreator =
     !!currentMemberId &&
-    !!selectedReceipt?.groupLeader &&
-    String(selectedReceipt.groupLeader.id) === currentMemberId;
+    !!receipt?.groupLeader &&
+    String(receipt.groupLeader.id) === currentMemberId;
 
   const handleUpdateTaxTip = useCallback(
     async (tax: number, tip: number) => {
-      if (!selectedReceipt || !currentMemberId) return;
+      if (!receipt || !currentMemberId) return;
       try {
         const data = await graphql<{
           updateReceiptTaxAndTip: { id: string; total: number; tax: number; tip: number };
         }>(UPDATE_RECEIPT_TAX_TIP, {
-          receiptId: selectedReceipt.id,
+          receiptId: receipt.id,
           tax,
           tip,
           memberId: currentMemberId,
         });
         const updated = data.updateReceiptTaxAndTip;
-        setReceipts((prev) =>
-          prev.map((r) =>
-            r.id === updated.id ? { ...r, tax: updated.tax, tip: updated.tip, total: updated.total } : r,
-          ),
+        setReceipt((prev) =>
+          prev ? { ...prev, tax: updated.tax, tip: updated.tip, total: updated.total } : prev,
         );
       } catch (e) {
         setError(String(e));
       }
     },
-    [selectedReceipt, currentMemberId],
+    [receipt, currentMemberId],
   );
 
   if (loading) {
@@ -228,13 +210,13 @@ export default function Session() {
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <section>
-          {!selectedReceipt && scanStatus !== "scanning" && (
+          {!receipt && scanStatus !== "scanning" && (
             <p className="text-muted-foreground">No receipt found for this session.</p>
           )}
 
-          {(selectedReceipt || scanStatus === "scanning") && (
+          {(receipt || scanStatus === "scanning") && (
             <ReceiptItemsSection
-              receipt={selectedReceipt ?? { id: sessionIdString, name: "Receipt", items: [], groupMembers: [], total: 0, tax: 0, tip: 0 }}
+              receipt={receipt ?? { id: sessionIdString, name: "Receipt", items: [], groupMembers: [], total: 0, tax: 0, tip: 0 }}
               onAddItem={handleAddItem}
               onUpdateItem={handleUpdateItem}
               onDeleteItem={handleDeleteItem}
@@ -250,12 +232,12 @@ export default function Session() {
         <aside>
           <div className="sticky top-6 space-y-4">
             <GroupMembersCard
-              members={selectedReceipt?.groupMembers ?? []}
+              members={receipt?.groupMembers ?? []}
               currentMemberId={currentMemberId}
             />
-            {selectedReceipt && (
+            {receipt && (
               <CostSummaryCard
-                receipt={selectedReceipt}
+                receipt={receipt}
                 totalCost={total}
                 userCost={userCost}
                 isCreator={isCreator}
@@ -273,7 +255,7 @@ export default function Session() {
           const newMemberId = String(member.id);
           setCurrentMemberId(newMemberId);
           setShowJoinDialog(false);
-          loadReceipts(newMemberId);
+          loadReceipt(newMemberId);
         }}
         onClose={currentMemberId ? () => setShowJoinDialog(false) : () => router.push("/")}
       />
