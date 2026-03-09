@@ -210,6 +210,9 @@ export default function Session() {
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">Session {sessionIdString}</h1>
         <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={() => router.push("/")}>
+            Home
+          </Button>
           <Button variant="outline" size="sm" onClick={() => setShowJoinDialog(true)}>
             Switch User
           </Button>
@@ -267,9 +270,10 @@ export default function Session() {
         receiptId={sessionIdString}
         open={showJoinDialog}
         onJoined={(member) => {
-          setCurrentMemberId(String(member.id));
+          const newMemberId = String(member.id);
+          setCurrentMemberId(newMemberId);
           setShowJoinDialog(false);
-          loadReceipts(currentMemberId);
+          loadReceipts(newMemberId);
         }}
         onClose={currentMemberId ? () => setShowJoinDialog(false) : () => router.push("/")}
       />
