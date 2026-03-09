@@ -89,7 +89,15 @@ export default function Session() {
     () => [
       {
         topic: `/topic/receipt-items/${sessionIdString}`,
-        callback: (body: string) => handleReceiptItemEvent(body, sessionIdString, setReceipts, setTotal, setUserCost, selectedReceipt?.tax),
+        callback: (body: string) =>
+          handleReceiptItemEvent(
+            body,
+            sessionIdString,
+            setReceipts,
+            setTotal,
+            setUserCost,
+            currentMemberId,
+          ),
       },
       {
         topic: `/topic/receipt-scans/${sessionIdString}`,
@@ -104,7 +112,7 @@ export default function Session() {
         callback: () => router.push("/"),
       },
     ],
-    [sessionIdString, handleScanMessage, handleMemberJoined, router],
+    [sessionIdString, handleScanMessage, handleMemberJoined, router, currentMemberId],
   );
 
   useStompClient(subscriptions);

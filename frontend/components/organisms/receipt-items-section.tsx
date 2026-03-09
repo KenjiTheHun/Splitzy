@@ -40,9 +40,8 @@ export function ReceiptItemsSection({
   const userTax = Math.round(((receipt.tax) * (userCost / (totalCost || 1))) * 100) / 100
   const userTip = receipt.tip / (receipt.groupMembers?.length ?? 1)
 
-  // we probably want to include ALL items once Eric adds ability multiple ppl to claim the same item
-  const unclaimedItems = receipt.items.filter((i) => !i.claimedBy);
-  const canClaim = !!currentMemberId && unclaimedItems.length > 0;
+  // Allow claiming from any item; multiple people can claim the same item.
+  const canClaim = !!currentMemberId && receipt.items.length > 0;
 
   return (
     <>
@@ -63,7 +62,7 @@ export function ReceiptItemsSection({
         {!isScanning && canClaim && (
           <div className="px-6 pb-2 mb-4">
             <ClaimItemCombobox
-              items={unclaimedItems}
+              items={receipt.items}
               onClaim={onClaimItem}
               disabled={!currentMemberId}
             />
