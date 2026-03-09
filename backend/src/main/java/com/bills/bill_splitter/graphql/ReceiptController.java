@@ -89,6 +89,21 @@ public class ReceiptController {
     }
 
     @MutationMapping
+    public Receipt updateReceiptTaxAndTip(
+            @Argument String receiptId,
+            @Argument Double tax,
+            @Argument Double tip,
+            @Argument String memberId
+    ) {
+        return receiptService.updateReceiptTaxAndTip(
+                Long.parseLong(receiptId),
+                toBigDecimal(tax),
+                toBigDecimal(tip),
+                Long.parseLong(memberId)
+        );
+    }
+
+    @MutationMapping
     public com.bills.bill_splitter.data.GroupMember joinSession(@Argument String receiptId, @Argument String name, @Argument Boolean isVegan, @Argument Boolean isVegetarian) {
         return receiptService.joinSession(Long.parseLong(receiptId), name, isVegan != null && isVegan, isVegetarian != null && isVegetarian);
     }

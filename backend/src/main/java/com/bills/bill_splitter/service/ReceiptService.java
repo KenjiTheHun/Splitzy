@@ -139,12 +139,33 @@ public class ReceiptService {
     }
 
     @Transactional
-    public void updateReceiptTaxAndTip(Long receiptId, BigDecimal tax, BigDecimal tip) {
+    public Receipt updateReceiptTaxAndTip(Long receiptId, BigDecimal tax, BigDecimal tip, Long memberId) {
         Receipt receipt = receiptRepository.findById(receiptId)
                 .orElseThrow(() -> new IllegalArgumentException("Receipt not found: " + receiptId));
+
+        // If memberId is provided (GraphQL call), enforce that only the receipt creator can update tax/tip.
+        if (memberId != null) {
+            Long leaderId = receipt.getGroupLeader() != null ? receipt.getGroupLeader().getId() : null;
+            if (leaderId == null || !leaderId.equals(memberId)) {
+                throw new IllegalStateException("Only the receipt creator can update tax and tip.");
+            }
+        }
+
         receipt.setTax(tax);
         receipt.setTip(tip);
         recalculateTotal(receiptId);
+
+        return receiptRepository.findById(receiptId)
+                .orElseThrow(() -> new IllegalArgumentException("Receipt not found: " + receiptId));
+    }
+
+    /**
+     * Overload used by internal components (e.g., ReceiptScanningWorker) that
+     * update tax/tip without a specific member context.
+     */
+    @Transactional
+    public Receipt updateReceiptTaxAndTip(Long receiptId, BigDecimal tax, BigDecimal tip) {
+        return updateReceiptTaxAndTip(receiptId, tax, tip, null);
     }
 
     @Transactional
