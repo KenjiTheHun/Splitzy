@@ -15,7 +15,7 @@ type ReceiptItem {
   food: String!
   cost: Float
   receiptId: ID!
-  claimedBy: GroupMember
+  claimedBy: [GroupMember!]!
 }
 
 type GroupMember {

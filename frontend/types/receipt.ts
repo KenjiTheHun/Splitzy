@@ -8,7 +8,7 @@ export type ReceiptItem = {
   food: string;
   cost: number;
   receiptId: string;
-  claimedBy?: GroupMember | null;
+  claimedBy: GroupMember[];
 };
 
 export type Receipt = {

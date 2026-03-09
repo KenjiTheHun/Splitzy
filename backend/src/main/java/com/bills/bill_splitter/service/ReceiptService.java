@@ -187,13 +187,9 @@ public class ReceiptService {
             throw new IllegalArgumentException("Member cannot claim an item from a different receipt.");
         }
 
-        Optional<Claim> existingClaim = claimRepository.findByReceiptItem_Id(receiptItemId);
+        Optional<Claim> existingClaim = claimRepository.findByReceiptItem_IdAndGroupMember_Id(receiptItemId, memberId);
         if (existingClaim.isPresent()) {
-            Claim claim = existingClaim.get();
-            if (claim.getGroupMember() != null && memberId.equals(claim.getGroupMember().getId())) {
-                return item;
-            }
-            throw new IllegalStateException("This item has already been claimed.");
+            return item;
         }
 
         Claim claim = new Claim(item, member);
@@ -216,13 +212,8 @@ public class ReceiptService {
             throw new IllegalArgumentException("Member cannot unclaim an item from a different receipt.");
         }
 
-        Claim existingClaim = claimRepository.findByReceiptItem_Id(receiptItemId)
-                .orElseThrow(() -> new IllegalStateException("This item is not currently claimed."));
-
-        Long claimingMemberId = existingClaim.getGroupMember() != null ? existingClaim.getGroupMember().getId() : null;
-        if (claimingMemberId == null || !memberId.equals(claimingMemberId)) {
-            throw new IllegalStateException("Only the member who claimed this item can unclaim it.");
-        }
+        Claim existingClaim = claimRepository.findByReceiptItem_IdAndGroupMember_Id(receiptItemId, memberId)
+                .orElseThrow(() -> new IllegalStateException("This member has not claimed this item."));
 
         claimRepository.delete(existingClaim);
         sendItemEvent(item.getReceiptId(), "UNCLAIM", item, member);
@@ -230,9 +221,10 @@ public class ReceiptService {
     }
 
     @Transactional(readOnly = true)
-    public Optional<GroupMember> findClaimedByForReceiptItem(Long receiptItemId) {
-        return claimRepository.findByReceiptItem_Id(receiptItemId)
-                .map(Claim::getGroupMember);
+    public List<GroupMember> findClaimedByForReceiptItem(Long receiptItemId) {
+        return claimRepository.findByReceiptItem_Id(receiptItemId).stream()
+                .map(Claim::getGroupMember)
+                .toList();
     }
 
     private void sendMemberJoinedEvent(Long receiptId, GroupMember member) {

@@ -6,40 +6,6 @@ export const RECEIPTS_QUERY = `
       total
       tax
       tip
-      groupLeader {
-        id
-        name
-      }
-      groupMembers {
-        id
-        name
-      }
-      items {
-        id
-        food
-        cost
-        receiptId
-        claimedBy {
-          id
-          name
-        }
-      }
-    }
-  }
-`;
-
-export const RECEIPT_QUERY = `
-  query GetReceipt($id: ID!) {
-    receipt(id: $id) {
-      id
-      name
-      total
-      tax
-      tip
-      groupLeader {
-        id
-        name
-      }
       groupMembers {
         id
         name
@@ -66,7 +32,7 @@ export const ADD_RECEIPT = `
       total
       tax
       tip
-      groupLeader { id name }
+      leaderName
       items { id food cost receiptId }
     }
   }
