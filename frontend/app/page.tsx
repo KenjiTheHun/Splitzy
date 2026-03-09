@@ -62,15 +62,19 @@ export default function Home() {
       if (receiptFile) {
         const formData = new FormData();
         formData.append("file", receiptFile);
-        await fetch(`/api/receipts/${newReceipt.id}/scan`, {
+        const uploadRes = await fetch(`/api/receipts/${newReceipt.id}/scan`, {
           method: "POST",
           body: formData,
         });
 
-        // Redirect to session with scanning indicator
+        if (!uploadRes.ok) {
+          router.push(`/session/${newReceipt.id}`);
+          setError("Receipt image upload failed. You can add items manually.");
+          return;
+        }
+
         router.push(`/session/${newReceipt.id}?scanning=true`);
       } else {
-        // Redirect to session without scanning
         router.push(`/session/${newReceipt.id}`);
       }
     } catch (e) {
