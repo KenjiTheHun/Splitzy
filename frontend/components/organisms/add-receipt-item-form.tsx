@@ -33,7 +33,7 @@ export function AddReceiptItemForm({
   };
 
   return (
-    <Card className="bg-mochi-mango/20 border-mochi-mango/50">
+    <Card className="bg-mochi-mango/20 border-mochi-mango/50 shadow-[3px_3px_0px_0px_hsl(var(--mochi-mango))] hover:shadow-[4px_4px_0px_0px_hsl(var(--mochi-mango))]">
       <CardHeader>
         <CardTitle className="text-amber-700">Add line item</CardTitle>
       </CardHeader>

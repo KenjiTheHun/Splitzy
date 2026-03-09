@@ -10,7 +10,7 @@ import {
   JOIN_SESSION,
 } from "@/lib/constants";
 import type { Receipt } from "@/types/receipt";
-import { AddReceiptForm } from "@/components/molecules/add-receipt-form";
+import { AddReceiptForm } from "@/components/organisms/add-receipt-form";
 import { ReceiptList } from "@/components/organisms/receipt-list";
 
 export default function Home() {

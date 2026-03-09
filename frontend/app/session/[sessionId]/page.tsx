@@ -8,6 +8,7 @@ import { RECEIPTS_QUERY } from "@/lib/constants";
 import type { Receipt } from "@/types/receipt";
 import { ReceiptItemsSection } from "@/components/organisms/receipt-items-section";
 import { GroupMembersCard } from "@/components/organisms/group-members-card";
+import { CostSummaryCard } from "@/components/organisms/cost-summary-card";
 import { Button } from "@/components/atoms/button";
 import { useStompClient } from "@/hooks/use-stomp-client";
 import { handleReceiptItemEvent } from "@/hooks/use-receipt-updates";
@@ -194,8 +195,6 @@ export default function Session() {
               onClaimItem={handleClaimItem}
               onUnclaimItem={handleUnclaimItem}
               currentMemberId={currentMemberId}
-              totalCost= {total}
-              userCost=  {userCost}
               isCreator={isCreator}
               scanStatus={scanStatus}
             />
@@ -203,10 +202,19 @@ export default function Session() {
         </section>
 
         <aside>
-          <GroupMembersCard
-            members={selectedReceipt?.groupMembers ?? []}
-            currentMemberId={currentMemberId}
-          />
+          <div className="sticky top-6 space-y-4">
+            <GroupMembersCard
+              members={selectedReceipt?.groupMembers ?? []}
+              currentMemberId={currentMemberId}
+            />
+            {selectedReceipt && (
+              <CostSummaryCard
+                receipt={selectedReceipt}
+                totalCost={total}
+                userCost={userCost}
+              />
+            )}
+          </div>
         </aside>
       </div>
 
