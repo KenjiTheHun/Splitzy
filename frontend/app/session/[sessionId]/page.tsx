@@ -271,6 +271,7 @@ export default function Session() {
           setShowJoinDialog(false);
           loadReceipts(currentMemberId);
         }}
+        onClose={currentMemberId ? () => setShowJoinDialog(false) : () => router.push("/")}
       />
     </div>
   );

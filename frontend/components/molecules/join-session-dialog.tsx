@@ -19,6 +19,7 @@ type JoinSessionDialogProps = {
   receiptId: string;
   open: boolean;
   onJoined: (member: { id: string; name: string }) => void;
+  onClose?: () => void;
 };
 
 type JoinSessionResponse = {
@@ -28,7 +29,7 @@ type JoinSessionResponse = {
   };
 };
 
-export function JoinSessionDialog({ receiptId, open, onJoined }: JoinSessionDialogProps) {
+export function JoinSessionDialog({ receiptId, open, onJoined, onClose }: JoinSessionDialogProps) {
   const [name, setName] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -60,7 +61,7 @@ export function JoinSessionDialog({ receiptId, open, onJoined }: JoinSessionDial
   };
 
   return (
-    <Dialog open={open}>
+    <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen && onClose) onClose(); }}>
       <DialogContent onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>Join Receipt Session</DialogTitle>

@@ -17,8 +17,10 @@ export function useStompClient(subscriptions: Subscription[]) {
       onConnect: () => {
         console.log("Connected!");
         for (const sub of subsRef.current) {
-          client.subscribe(sub.topic, (msg) => {
-            sub.callback(msg.body);
+          const topic = sub.topic;
+          client.subscribe(topic, (msg) => {
+            const current = subsRef.current.find((s) => s.topic === topic);
+            if (current) current.callback(msg.body);
           });
         }
       },
