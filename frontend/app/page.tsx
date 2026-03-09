@@ -49,12 +49,10 @@ export default function Home() {
 
       // Auto-join the creator as group leader
       const joinResult = await graphql<{
-        joinSession: { id: string; name: string; isVegan: boolean; isVegetarian: boolean };
+        joinSession: { id: string; name: string };
       }>(JOIN_SESSION, {
         receiptId: newReceipt.id,
         name: input.leaderName,
-        isVegan: false,
-        isVegetarian: false,
       });
 
       if (joinResult?.joinSession) {

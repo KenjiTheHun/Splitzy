@@ -80,12 +80,10 @@ export const DELETE_RECEIPT_ITEM = `
 `;
 
 export const JOIN_SESSION = `
-  mutation JoinSession($receiptId: ID!, $name: String!, $isVegan: Boolean!, $isVegetarian: Boolean!) {
-    joinSession(receiptId: $receiptId, name: $name, isVegan: $isVegan, isVegetarian: $isVegetarian) {
+  mutation JoinSession($receiptId: ID!, $name: String!) {
+    joinSession(receiptId: $receiptId, name: $name) {
       id
       name
-      isVegan
-      isVegetarian
     }
   }
 `;

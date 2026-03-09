@@ -148,7 +148,7 @@ public class ReceiptService {
     }
 
     @Transactional
-    public GroupMember joinSession(Long receiptId, String name, boolean isVegan, boolean isVegetarian) {
+    public GroupMember joinSession(Long receiptId, String name) {
         Receipt receipt = receiptRepository.findById(receiptId)
                 .orElseThrow(() -> new IllegalArgumentException("Receipt not found: " + receiptId));
 
@@ -166,8 +166,6 @@ public class ReceiptService {
 
         // Create new member
         GroupMember member = new GroupMember(receipt, name);
-        member.setVegan(isVegan);
-        member.setVegetarian(isVegetarian);
         GroupMember saved = groupMemberRepository.save(member);
         sendMemberJoinedEvent(receiptId, saved);
         return saved;
