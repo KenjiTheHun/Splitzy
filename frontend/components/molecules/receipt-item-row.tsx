@@ -129,24 +129,31 @@ export function ReceiptItemRow({
 					</span>
 				)}
 			</span>
-			{!claimedByCurrentMember && (
+			{/* When claiming/unclaiming, keep showing the right loading label even if data has already updated (e.g. WebSocket) */}
+			{unclaiming ? (
+				<Button type="button" variant="outline" size="sm" disabled>
+					Unclaiming...
+				</Button>
+			) : claiming ? (
+				<Button type="button" variant="outline" size="sm" disabled>
+					Claiming...
+				</Button>
+			) : !claimedByCurrentMember ? (
 				<ClaimReceiptItemButton
 					onClaim={claim}
 					disabled={!currentMemberId}
 					claiming={claiming}
 				/>
-			)}
-			{claimedByCurrentMember && (
+			) : (
 				<Button
 					type="button"
 					variant="outline"
 					size="sm"
-					disabled={unclaiming}
 					onClick={() => {
 						void unclaim();
 					}}
 				>
-					{unclaiming ? "Unclaiming..." : "Unclaim"}
+					Unclaim
 				</Button>
 			)}
 			{isCreator && (

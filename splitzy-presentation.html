@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Splitzy — Final Presentation</title>
+
+    <!-- Nunito font to match the Splitzy web app -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        /* ===========================================
+           CSS CUSTOM PROPERTIES — SPLITZY MOCHI THEME
+           Matching the web app's color palette
+           =========================================== */
+        :root {
+            /* Mochi color palette */
+            --blueberry: hsl(215, 60%, 72%);
+            --melon: hsl(150, 40%, 70%);
+            --taro: hsl(275, 38%, 72%);
+            --mango: hsl(35, 68%, 78%);
+            --vanilla: hsl(45, 33%, 96%);
+
+            /* Functional colors */
+            --bg-primary: hsl(45, 33%, 96%);
+            --bg-card: hsl(45, 40%, 99%);
+            --text-primary: hsl(250, 15%, 22%);
+            --text-secondary: hsl(250, 10%, 45%);
+
+            /* Mochi accent backgrounds (20% opacity) */
+            --blueberry-light: hsla(215, 60%, 72%, 0.2);
+            --melon-light: hsla(150, 40%, 70%, 0.2);
+            --taro-light: hsla(275, 38%, 72%, 0.2);
+            --mango-light: hsla(35, 68%, 78%, 0.2);
+
+            /* Typography */
+            --font-main: 'Nunito', system-ui, sans-serif;
+            --title-size: clamp(2rem, 6vw, 4.5rem);
+            --h2-size: clamp(1.4rem, 3.5vw, 2.5rem);
+            --h3-size: clamp(1rem, 2.5vw, 1.5rem);
+            --body-size: clamp(0.8rem, 1.5vw, 1.15rem);
+            --small-size: clamp(0.7rem, 1.2vw, 0.95rem);
+
+            /* Spacing */
+            --slide-padding: clamp(1.5rem, 5vw, 5rem);
+            --content-gap: clamp(0.75rem, 2vw, 2rem);
+            --element-gap: clamp(0.3rem, 1vw, 1rem);
+
+            /* Animation */
+            --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+            --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+            --duration-normal: 0.6s;
+
+            /* Quirky shadow matching the app */
+            --shadow-quirky: 3px 3px 0px 0px;
+        }
+
+        /* ===========================================
+           RESET & BASE
+           =========================================== */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: var(--font-main);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ===========================================
+           VIEWPORT BASE (mandatory)
+           =========================================== */
+        html, body {
+            height: 100%;
+            overflow-x: hidden;
+        }
+
+        html {
+            scroll-snap-type: y mandatory;
+            scroll-behavior: smooth;
+        }
+
+        .slide {
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+            scroll-snap-align: start;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .slide-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            max-height: 100%;
+            overflow: hidden;
+            padding: var(--slide-padding);
+        }
+
+        img {
+            max-width: 100%;
+            max-height: min(50vh, 400px);
+            object-fit: contain;
+        }
+
+        /* Short viewports */
+        @media (max-height: 700px) {
+            :root {
+                --slide-padding: clamp(0.75rem, 3vw, 2rem);
+                --content-gap: clamp(0.4rem, 1.5vw, 1rem);
+                --title-size: clamp(1.25rem, 4.5vw, 2.5rem);
+                --h2-size: clamp(1rem, 3vw, 1.75rem);
+            }
+        }
+
+        @media (max-height: 600px) {
+            :root {
+                --slide-padding: clamp(0.5rem, 2.5vw, 1.5rem);
+                --content-gap: clamp(0.3rem, 1vw, 0.75rem);
+                --title-size: clamp(1.1rem, 4vw, 2rem);
+                --body-size: clamp(0.7rem, 1.2vw, 0.95rem);
+            }
+            .nav-dots, .decorative { display: none; }
+        }
+
+        @media (max-height: 500px) {
+            :root {
+                --slide-padding: clamp(0.4rem, 2vw, 1rem);
+                --title-size: clamp(1rem, 3.5vw, 1.5rem);
+                --h2-size: clamp(0.9rem, 2.5vw, 1.25rem);
+                --body-size: clamp(0.65rem, 1vw, 0.85rem);
+            }
+        }
+
+        @media (max-width: 600px) {
+            :root { --title-size: clamp(1.25rem, 7vw, 2.5rem); }
+            .grid-2x2, .grid-3 { grid-template-columns: 1fr !important; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.2s !important;
+            }
+            html { scroll-behavior: auto; }
+        }
+
+        /* ===========================================
+           ANIMATIONS — PLAYFUL BOUNCY STYLE
+           =========================================== */
+        .reveal {
+            opacity: 0;
+            transform: translateY(25px);
+            transition: opacity var(--duration-normal) var(--ease-out-expo),
+                        transform var(--duration-normal) var(--ease-bounce);
+        }
+
+        .slide.visible .reveal {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .reveal:nth-child(1) { transition-delay: 0.05s; }
+        .reveal:nth-child(2) { transition-delay: 0.15s; }
+        .reveal:nth-child(3) { transition-delay: 0.25s; }
+        .reveal:nth-child(4) { transition-delay: 0.35s; }
+        .reveal:nth-child(5) { transition-delay: 0.45s; }
+        .reveal:nth-child(6) { transition-delay: 0.55s; }
+
+        /* Pop-in animation for cards — scale up with bounce */
+        .reveal-pop {
+            opacity: 0;
+            transform: scale(0.7) translateY(20px);
+            transition: opacity 0.5s var(--ease-out-expo),
+                        transform 0.5s var(--ease-bounce);
+        }
+
+        .slide.visible .reveal-pop {
+            opacity: 1;
+            transform: scale(1) translateY(0);
+        }
+
+        /* Staggered pop-in: cards appear one by one */
+        .reveal-pop:nth-child(1) { transition-delay: 0.1s; }
+        .reveal-pop:nth-child(2) { transition-delay: 0.3s; }
+        .reveal-pop:nth-child(3) { transition-delay: 0.5s; }
+        .reveal-pop:nth-child(4) { transition-delay: 0.7s; }
+
+        /* Float animation for decorative elements */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-12px); }
+        }
+
+        @keyframes float-delayed {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-8px) rotate(3deg); }
+        }
+
+        .float { animation: float 4s ease-in-out infinite; }
+        .float-delayed { animation: float-delayed 5s ease-in-out infinite 1s; }
+
+        /* ===========================================
+           PROGRESS BAR
+           =========================================== */
+        .progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--blueberry), var(--melon), var(--taro), var(--mango));
+            z-index: 1000;
+            transition: width 0.3s ease;
+            border-radius: 0 2px 2px 0;
+        }
+
+        /* ===========================================
+           NAV DOTS
+           =========================================== */
+        .nav-dots {
+            position: fixed;
+            right: clamp(0.75rem, 2vw, 1.5rem);
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 100;
+        }
+
+        .nav-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            border: 2px solid var(--text-secondary);
+            background: transparent;
+            cursor: pointer;
+            transition: all 0.3s var(--ease-bounce);
+            padding: 0;
+        }
+
+        .nav-dot.active {
+            background: var(--blueberry);
+            border-color: var(--blueberry);
+            transform: scale(1.3);
+            box-shadow: var(--shadow-quirky) var(--blueberry-light);
+        }
+
+        .nav-dot:hover {
+            border-color: var(--taro);
+            transform: scale(1.2);
+        }
+
+        /* ===========================================
+           SLIDE 1: TITLE
+           =========================================== */
+        .title-slide {
+            background: var(--bg-primary);
+            text-align: center;
+        }
+
+        .title-slide .slide-content {
+            gap: clamp(0.75rem, 2vh, 1.5rem);
+        }
+
+        .app-title {
+            font-size: var(--title-size);
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            line-height: 1.1;
+        }
+
+        /* Each letter colored like the app logo */
+        .app-title .c-blue { color: var(--blueberry); }
+        .app-title .c-green { color: var(--melon); }
+        .app-title .c-amber { color: var(--mango); }
+        .app-title .c-purple { color: var(--taro); }
+
+        .subtitle {
+            font-size: var(--h3-size);
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .team-names {
+            font-size: var(--body-size);
+            color: var(--text-secondary);
+            font-weight: 600;
+            letter-spacing: 0.05em;
+        }
+
+        .tagline {
+            font-size: var(--small-size);
+            color: var(--text-secondary);
+            opacity: 0.7;
+            margin-top: clamp(0.5rem, 1vh, 1rem);
+        }
+
+        /* Decorative mochi circles */
+        .mochi-circle {
+            position: absolute;
+            border-radius: 50%;
+            opacity: 0.15;
+        }
+
+        .mochi-1 {
+            width: clamp(80px, 15vw, 200px);
+            height: clamp(80px, 15vw, 200px);
+            background: var(--blueberry);
+            top: 8%;
+            left: 5%;
+        }
+
+        .mochi-2 {
+            width: clamp(60px, 10vw, 140px);
+            height: clamp(60px, 10vw, 140px);
+            background: var(--melon);
+            bottom: 12%;
+            right: 8%;
+        }
+
+        .mochi-3 {
+            width: clamp(50px, 8vw, 100px);
+            height: clamp(50px, 8vw, 100px);
+            background: var(--taro);
+            top: 20%;
+            right: 15%;
+        }
+
+        .mochi-4 {
+            width: clamp(40px, 7vw, 90px);
+            height: clamp(40px, 7vw, 90px);
+            background: var(--mango);
+            bottom: 20%;
+            left: 12%;
+        }
+
+        /* ===========================================
+           SLIDE 2: DEMO (placeholder)
+           =========================================== */
+        .demo-slide {
+            background: var(--bg-primary);
+            text-align: center;
+        }
+
+        .demo-badge {
+            display: inline-block;
+            padding: clamp(0.5rem, 1.5vw, 1rem) clamp(1.5rem, 4vw, 3rem);
+            background: var(--bg-card);
+            border: 2px solid var(--text-primary);
+            border-radius: 999px;
+            box-shadow: var(--shadow-quirky) var(--text-primary);
+            font-size: var(--h2-size);
+            font-weight: 800;
+            color: var(--text-primary);
+            transition: transform 0.3s var(--ease-bounce);
+        }
+
+        .demo-hint {
+            font-size: var(--small-size);
+            color: var(--text-secondary);
+            margin-top: clamp(0.5rem, 1.5vh, 1.5rem);
+        }
+
+        /* ===========================================
+           SLIDE 3: ARCHITECTURE DIAGRAM
+           =========================================== */
+        .arch-slide {
+            background: var(--bg-primary);
+        }
+
+        .arch-slide .slide-content {
+            gap: clamp(0.5rem, 1.5vh, 1.5rem);
+        }
+
+        .arch-slide h2 {
+            font-size: var(--h2-size);
+            font-weight: 800;
+            color: var(--text-primary);
+            text-align: center;
+        }
+
+        .arch-img-container {
+            background: var(--bg-card);
+            border: 2px solid var(--text-primary);
+            border-radius: clamp(12px, 2vw, 20px);
+            box-shadow: var(--shadow-quirky) var(--text-primary);
+            padding: clamp(0.75rem, 2vw, 1.5rem);
+            max-width: min(90vw, 900px);
+        }
+
+        .arch-img-container img {
+            max-height: min(75vh, 650px);
+            width: 100%;
+        }
+
+        /* ===========================================
+           SLIDE 4: KEY ARCHITECTURE CHOICES
+           =========================================== */
+        .arch-choices-slide {
+            background: var(--bg-primary);
+        }
+
+        .arch-choices-slide .slide-content {
+            gap: clamp(0.75rem, 2vh, 1.5rem);
+            align-items: center;
+        }
+
+        .arch-choices-slide h2 {
+            font-size: var(--h2-size);
+            font-weight: 800;
+            text-align: center;
+        }
+
+        .grid-2x2 {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: clamp(0.5rem, 1.5vw, 1rem);
+            max-width: min(90vw, 850px);
+            width: 100%;
+        }
+
+        .choice-card {
+            background: var(--bg-card);
+            border: 2px solid var(--text-primary);
+            border-radius: clamp(10px, 1.5vw, 16px);
+            box-shadow: var(--shadow-quirky) var(--text-primary);
+            padding: clamp(0.6rem, 1.5vw, 1.25rem);
+            transition: transform 0.3s var(--ease-bounce);
+        }
+
+        .choice-card:hover {
+            transform: translate(-2px, -2px);
+        }
+
+        .choice-card .card-label {
+            font-size: var(--h3-size);
+            font-weight: 800;
+            margin-bottom: clamp(0.2rem, 0.5vh, 0.5rem);
+        }
+
+        .choice-card .card-desc {
+            font-size: var(--small-size);
+            color: var(--text-secondary);
+            line-height: 1.4;
+        }
+
+        .choice-card .card-bullets {
+            list-style: none;
+            padding: 0;
+            margin-top: clamp(0.15rem, 0.4vh, 0.3rem);
+        }
+
+        .choice-card .card-bullets li {
+            font-size: var(--small-size);
+            color: var(--text-secondary);
+            line-height: 1.35;
+            padding-left: 1em;
+            position: relative;
+        }
+
+        .choice-card .card-bullets li::before {
+            content: '·';
+            position: absolute;
+            left: 0;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        /* Color-coded card labels */
+        .card-blue .card-label { color: var(--blueberry); }
+        .card-green .card-label { color: var(--melon); }
+        .card-purple .card-label { color: var(--taro); }
+        .card-amber .card-label { color: var(--mango); }
+
+        .card-blue { border-left: 4px solid var(--blueberry); }
+        .card-green { border-left: 4px solid var(--melon); }
+        .card-purple { border-left: 4px solid var(--taro); }
+        .card-amber { border-left: 4px solid var(--mango); }
+
+        /* ===========================================
+           SLIDE 5: FAILURE CONSIDERATIONS
+           =========================================== */
+        .failure-slide {
+            background: var(--bg-primary);
+        }
+
+        .failure-slide .slide-content {
+            gap: clamp(0.75rem, 2vh, 1.5rem);
+            align-items: center;
+        }
+
+        .failure-slide h2 {
+            font-size: var(--h2-size);
+            font-weight: 800;
+            text-align: center;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: clamp(0.5rem, 1.5vw, 1rem);
+            max-width: min(90vw, 900px);
+            width: 100%;
+        }
+
+        .failure-card {
+            background: var(--bg-card);
+            border: 2px solid var(--text-primary);
+            border-radius: clamp(10px, 1.5vw, 16px);
+            box-shadow: var(--shadow-quirky) var(--text-primary);
+            padding: clamp(0.6rem, 1.5vw, 1.25rem);
+            text-align: center;
+            transition: transform 0.3s var(--ease-bounce);
+        }
+
+        .failure-card:hover {
+            transform: translate(-2px, -2px);
+        }
+
+        .failure-card .fail-icon {
+            font-size: clamp(1.5rem, 3vw, 2.5rem);
+            margin-bottom: clamp(0.2rem, 0.5vh, 0.5rem);
+        }
+
+        .failure-card .fail-title {
+            font-size: var(--h3-size);
+            font-weight: 800;
+            margin-bottom: clamp(0.2rem, 0.5vh, 0.4rem);
+        }
+
+        .failure-card .fail-problem {
+            font-size: var(--small-size);
+            color: hsl(0, 55%, 55%);
+            font-weight: 700;
+            margin-bottom: clamp(0.1rem, 0.3vh, 0.25rem);
+        }
+
+        .failure-card .fail-solution-label {
+            font-size: var(--small-size);
+            color: var(--melon);
+            font-weight: 800;
+            margin-bottom: clamp(0.05rem, 0.2vh, 0.15rem);
+        }
+
+        .failure-card .fail-bullets {
+            list-style: none;
+            padding: 0;
+            text-align: left;
+        }
+
+        .failure-card .fail-bullets li {
+            font-size: var(--small-size);
+            color: var(--text-secondary);
+            line-height: 1.35;
+            padding-left: 0.8em;
+            position: relative;
+        }
+
+        .failure-card .fail-bullets li::before {
+            content: '·';
+            position: absolute;
+            left: 0;
+            font-weight: 800;
+            color: var(--melon);
+        }
+
+        /* ===========================================
+           SLIDE 6: CHALLENGES
+           =========================================== */
+        .challenges-slide {
+            background: var(--bg-primary);
+        }
+
+        .challenges-slide .slide-content {
+            gap: clamp(0.75rem, 2vh, 1.5rem);
+            align-items: center;
+        }
+
+        .challenges-slide h2 {
+            font-size: var(--h2-size);
+            font-weight: 800;
+            text-align: center;
+        }
+
+        .challenge-item {
+            background: var(--bg-card);
+            border: 2px solid var(--text-primary);
+            border-radius: clamp(10px, 1.5vw, 16px);
+            box-shadow: var(--shadow-quirky) var(--text-primary);
+            padding: clamp(0.5rem, 1.5vw, 1rem) clamp(1rem, 2vw, 1.5rem);
+            max-width: min(85vw, 700px);
+            width: 100%;
+            display: flex;
+            align-items: baseline;
+            gap: clamp(0.5rem, 1vw, 1rem);
+            transition: transform 0.3s var(--ease-bounce);
+        }
+
+        .challenge-item:hover {
+            transform: translate(-2px, -2px);
+        }
+
+        .challenge-item .ch-label {
+            font-size: var(--h3-size);
+            font-weight: 800;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .challenge-item .ch-desc {
+            font-size: var(--small-size);
+            color: var(--text-secondary);
+            line-height: 1.4;
+        }
+
+        .challenge-item .ch-bullets {
+            list-style: none;
+            padding: 0;
+            margin-top: clamp(0.1rem, 0.3vh, 0.2rem);
+        }
+
+        .challenge-item .ch-bullets li {
+            font-size: var(--small-size);
+            color: var(--text-secondary);
+            line-height: 1.35;
+            padding-left: 0.8em;
+            position: relative;
+        }
+
+        .challenge-item .ch-bullets li::before {
+            content: '·';
+            position: absolute;
+            left: 0;
+            font-weight: 800;
+        }
+
+        /* ===========================================
+           SLIDE 7: THANK YOU
+           =========================================== */
+        .thanks-slide {
+            background: var(--bg-primary);
+            text-align: center;
+        }
+
+        .thanks-slide .slide-content {
+            gap: clamp(0.5rem, 1.5vh, 1.5rem);
+        }
+
+        .thanks-title {
+            font-size: var(--title-size);
+            font-weight: 800;
+        }
+
+        .thanks-sub {
+            font-size: var(--h3-size);
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        /* ===========================================
+           SLIDE NUMBER
+           =========================================== */
+        .slide-number {
+            position: absolute;
+            bottom: clamp(0.5rem, 1.5vh, 1rem);
+            right: clamp(0.75rem, 2vw, 1.5rem);
+            font-size: var(--small-size);
+            color: var(--text-secondary);
+            opacity: 0.5;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Progress bar -->
+    <div class="progress-bar" id="progressBar"></div>
+
+    <!-- Navigation dots -->
+    <nav class="nav-dots" id="navDots"></nav>
+
+    <!-- ===========================================
+         SLIDE 1: TITLE
+         =========================================== -->
+    <section class="slide title-slide" data-slide="0">
+        <!-- Decorative floating mochi circles -->
+        <div class="mochi-circle mochi-1 float decorative"></div>
+        <div class="mochi-circle mochi-2 float-delayed decorative"></div>
+        <div class="mochi-circle mochi-3 float decorative"></div>
+        <div class="mochi-circle mochi-4 float-delayed decorative"></div>
+
+        <div class="slide-content">
+            <h1 class="app-title reveal">
+                <span class="c-blue">S</span><span class="c-green">p</span><span class="c-amber">l</span><span class="c-purple">i</span><span class="c-blue">t</span><span class="c-green">z</span><span class="c-amber">y</span>
+            </h1>
+            <p class="subtitle reveal">Group 5stacking</p>
+            <p class="team-names reveal">Jovy &middot; Ken &middot; Henry &middot; Alex &middot; Eric</p>
+            <p class="tagline reveal">A real-time bill splitting app</p>
+        </div>
+        <span class="slide-number">1 / 7</span>
+    </section>
+
+    <!-- ===========================================
+         SLIDE 2: DEMO
+         =========================================== -->
+    <section class="slide demo-slide" data-slide="1">
+        <div class="slide-content">
+            <div class="demo-badge reveal">Live Demo</div>
+            <p class="demo-hint reveal">Upload a receipt, split items, see live updates</p>
+        </div>
+        <span class="slide-number">2 / 7</span>
+    </section>
+
+    <!-- ===========================================
+         SLIDE 3: ARCHITECTURE DIAGRAM
+         =========================================== -->
+    <section class="slide arch-slide" data-slide="2">
+        <div class="slide-content">
+            <h2 class="reveal">System Architecture</h2>
+            <div class="arch-img-container reveal">
+                <img src="system diagram.png" alt="Architecture diagram showing client, controllers, database, Redis queue, WebSocket, and OCR services">
+            </div>
+        </div>
+        <span class="slide-number">3 / 7</span>
+    </section>
+
+    <!-- ===========================================
+         SLIDE 4: KEY ARCHITECTURE CHOICES
+         =========================================== -->
+    <section class="slide arch-choices-slide" data-slide="3">
+        <div class="slide-content">
+            <h2 class="reveal">Key Architecture Choices</h2>
+            <div class="grid-2x2">
+                <div class="choice-card card-blue reveal-pop">
+                    <div class="card-label">Redis Queue + Background Worker</div>
+                    <ul class="card-bullets">
+                        <li>UI is not blocked &mdash; results are streamed</li>
+                        <li>gRPC communication with OCR services</li>
+                    </ul>
+                </div>
+                <div class="choice-card card-green reveal-pop">
+                    <div class="card-label">Websocket Topic Per Session</div>
+                    <ul class="card-bullets">
+                        <li>Each receipt/session gets its own topic</li>
+                        <li>All events received on a page are only relevant to that session</li>
+                    </ul>
+                </div>
+                <div class="choice-card card-purple reveal-pop">
+                    <div class="card-label">Multi-Claims</div>
+                    <ul class="card-bullets">
+                        <li>Makes sense for a bill splitter app &mdash; shared dishes</li>
+                        <li>Avoids the data race problem with two people claiming the same item</li>
+                    </ul>
+                </div>
+                <div class="choice-card card-amber reveal-pop">
+                    <div class="card-label">Frontend Computations</div>
+                    <ul class="card-bullets">
+                        <li>Fuse.js for fuzzy matching &mdash; lightweight frontend library</li>
+                        <li>
+                            Calculating costs client-side &mdash; faster than waiting for backend. We don&rsquo;t store this data anyways
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <span class="slide-number">4 / 7</span>
+    </section>
+
+    <!-- ===========================================
+         SLIDE 5: FAILURE CONSIDERATIONS
+         =========================================== -->
+    <section class="slide failure-slide" data-slide="4">
+        <div class="slide-content">
+            <h2 class="reveal">Failure Considerations</h2>
+            <div class="grid-3">
+                <div class="failure-card reveal-pop">
+                    <div class="fail-icon">🔄</div>
+                    <div class="fail-title">Stale Data / Data Race</div>
+                    <div class="fail-problem">Frontend gets stale data, out of sync with other frontends</div>
+                    <div class="fail-solution-label">Solution:</div>
+                    <ul class="fail-bullets">
+                        <li>Different WebSocket events for each action</li>
+                        <li>Avoid data races with multi-claim</li>
+                        <li>Ensuring final state is consistent</li>
+                    </ul>
+                </div>
+                <div class="failure-card reveal-pop">
+                    <div class="fail-icon">📸</div>
+                    <div class="fail-title">Receipt Upload</div>
+                    <div class="fail-problem">File too large or receipt scanning fails</div>
+                    <div class="fail-solution-label">Solution:</div>
+                    <ul class="fail-bullets">
+                        <li>File size check on the frontend</li>
+                        <li>Timeouts and error messages</li>
+                    </ul>
+                </div>
+                <div class="failure-card reveal-pop">
+                    <div class="fail-icon">👆</div>
+                    <div class="fail-title">Rapid Click</div>
+                    <div class="fail-problem">Rapidly clicking claim/unclaim</div>
+                    <div class="fail-solution-label">Solution:</div>
+                    <ul class="fail-bullets">
+                        <li>Disable the button after click</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <span class="slide-number">5 / 7</span>
+    </section>
+
+    <!-- ===========================================
+         SLIDE 6: CHALLENGES
+         =========================================== -->
+    <section class="slide challenges-slide" data-slide="5">
+        <div class="slide-content">
+            <h2 class="reveal">Challenges</h2>
+
+            <div class="challenge-item reveal-pop" style="border-left: 4px solid var(--blueberry);">
+                <div>
+                    <span class="ch-label" style="color: var(--blueberry);">User Flow Decisions</span>
+                    <ul class="ch-bullets">
+                        <li>No auth &mdash; just uses name, easier to use</li>
+                        <li>Single claim vs. multi claim</li>
+                        <li>Session gets deleted when done</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="challenge-item reveal-pop" style="border-left: 4px solid var(--melon);">
+                <div>
+                    <span class="ch-label" style="color: var(--melon);">Live Updates</span>
+                    <ul class="ch-bullets">
+                        <li>One topic vs. receiptId-based topics</li>
+                        <li>Every operation needed a WebSocket event: editing receipt, claiming, switching user</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="challenge-item reveal-pop" style="border-left: 4px solid var(--taro);">
+                <div>
+                    <span class="ch-label" style="color: var(--taro);">Clean Code</span>
+                    <ul class="ch-bullets">
+                        <li>UI code gets really bloated with states and useEffects &rarr; custom React hooks</li>
+                        <li>Making and refactoring into reusable components</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <span class="slide-number">6 / 7</span>
+    </section>
+
+    <!-- ===========================================
+         SLIDE 7: THANK YOU
+         =========================================== -->
+    <section class="slide thanks-slide" data-slide="6">
+        <div class="mochi-circle mochi-1 float decorative"></div>
+        <div class="mochi-circle mochi-2 float-delayed decorative"></div>
+        <div class="mochi-circle mochi-3 float decorative"></div>
+        <div class="mochi-circle mochi-4 float-delayed decorative"></div>
+
+        <div class="slide-content">
+            <div class="thanks-title reveal">
+                <span class="c-blue">T</span><span class="c-green">h</span><span class="c-amber">a</span><span class="c-purple">n</span><span class="c-blue">k</span>
+                <span class="c-green">Y</span><span class="c-amber">o</span><span class="c-purple">u</span><span class="c-blue">!</span>
+            </div>
+            <p class="thanks-sub reveal">Questions?</p>
+        </div>
+        <span class="slide-number">7 / 7</span>
+    </section>
+
+    <!-- ===========================================
+       PRESENTATION CONTROLLER
+       =========================================== -->
+    <script>
+        class SlidePresentation {
+            constructor() {
+                this.slides = document.querySelectorAll('.slide');
+                this.currentSlide = 0;
+                this.isScrolling = false;
+                this.setupIntersectionObserver();
+                this.setupKeyboardNav();
+                this.setupTouchNav();
+                this.setupWheelNav();
+                this.setupProgressBar();
+                this.setupNavDots();
+            }
+
+            /* Intersection Observer — adds .visible class for animations */
+            setupIntersectionObserver() {
+                const observer = new IntersectionObserver((entries) => {
+                    entries.forEach(entry => {
+                        if (entry.isIntersecting) {
+                            entry.target.classList.add('visible');
+                            const idx = parseInt(entry.target.dataset.slide);
+                            if (!isNaN(idx)) {
+                                this.currentSlide = idx;
+                                this.updateNavDots();
+                                this.updateProgressBar();
+                            }
+                        }
+                    });
+                }, { threshold: 0.5 });
+
+                this.slides.forEach(slide => observer.observe(slide));
+            }
+
+            /* Keyboard navigation */
+            setupKeyboardNav() {
+                document.addEventListener('keydown', (e) => {
+                    if (['ArrowDown', 'ArrowRight', 'Space', 'PageDown'].includes(e.code)) {
+                        e.preventDefault();
+                        this.goToSlide(this.currentSlide + 1);
+                    } else if (['ArrowUp', 'ArrowLeft', 'PageUp'].includes(e.code)) {
+                        e.preventDefault();
+                        this.goToSlide(this.currentSlide - 1);
+                    } else if (e.code === 'Home') {
+                        e.preventDefault();
+                        this.goToSlide(0);
+                    } else if (e.code === 'End') {
+                        e.preventDefault();
+                        this.goToSlide(this.slides.length - 1);
+                    }
+                });
+            }
+
+            /* Touch/swipe navigation */
+            setupTouchNav() {
+                let startY = 0;
+                document.addEventListener('touchstart', (e) => {
+                    startY = e.touches[0].clientY;
+                }, { passive: true });
+
+                document.addEventListener('touchend', (e) => {
+                    const diff = startY - e.changedTouches[0].clientY;
+                    if (Math.abs(diff) > 50) {
+                        if (diff > 0) this.goToSlide(this.currentSlide + 1);
+                        else this.goToSlide(this.currentSlide - 1);
+                    }
+                }, { passive: true });
+            }
+
+            /* Mouse wheel navigation with throttle */
+            setupWheelNav() {
+                document.addEventListener('wheel', (e) => {
+                    if (this.isScrolling) return;
+                    this.isScrolling = true;
+                    if (e.deltaY > 0) this.goToSlide(this.currentSlide + 1);
+                    else this.goToSlide(this.currentSlide - 1);
+                    setTimeout(() => { this.isScrolling = false; }, 800);
+                }, { passive: true });
+            }
+
+            /* Progress bar */
+            setupProgressBar() {
+                this.progressBar = document.getElementById('progressBar');
+                this.updateProgressBar();
+            }
+
+            updateProgressBar() {
+                const progress = ((this.currentSlide + 1) / this.slides.length) * 100;
+                this.progressBar.style.width = progress + '%';
+            }
+
+            /* Navigation dots */
+            setupNavDots() {
+                const container = document.getElementById('navDots');
+                this.slides.forEach((_, i) => {
+                    const dot = document.createElement('button');
+                    dot.className = 'nav-dot' + (i === 0 ? ' active' : '');
+                    dot.setAttribute('aria-label', `Go to slide ${i + 1}`);
+                    dot.addEventListener('click', () => this.goToSlide(i));
+                    container.appendChild(dot);
+                });
+                this.dots = container.querySelectorAll('.nav-dot');
+            }
+
+            updateNavDots() {
+                this.dots.forEach((dot, i) => {
+                    dot.classList.toggle('active', i === this.currentSlide);
+                });
+            }
+
+            /* Navigate to specific slide */
+            goToSlide(index) {
+                if (index < 0 || index >= this.slides.length) return;
+                this.currentSlide = index;
+                this.slides[index].scrollIntoView({ behavior: 'smooth' });
+                this.updateNavDots();
+                this.updateProgressBar();
+            }
+        }
+
+        /* Initialize on load */
+        new SlidePresentation();
+    </script>
+</body>
+</html>
